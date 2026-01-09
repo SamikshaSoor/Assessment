@@ -17,8 +17,6 @@ A comprehensive full-stack admin dashboard designed for efficient supply chain m
 - **Framework**: React.js (Vite)
 - **State Management**: Redux Toolkit
 - **Styling**: Tailwind CSS
-- **Icons**: Lucide React
-- **Charts**: Recharts
 - **Forms**: React Hook Form with Zod validation
 - **API Client**: Axios
 
@@ -44,11 +42,6 @@ KhelKud_Admin_Dashboard/
 
 ## 🚦 Getting Started
 
-### Prerequisites
-
-- [Node.js](https://nodejs.org/) (v16 or higher)
-- [npm](https://www.npmjs.com/) or [yarn](https://yarnpkg.com/)
-- [PostgreSQL](https://www.postgresql.org/)
 
 ### 1. Backend Setup
 
@@ -65,7 +58,7 @@ KhelKud_Admin_Dashboard/
 3. Configure Environment Variables:
    Create a `.env` file in the `supply-chain-backend` directory and add your PostgreSQL credentials:
    ```env
-   DB_NAME=khelkud_db
+   DB_NAME=supply_chain_db
    DB_USER=your_username
    DB_PASSWORD=your_password
    DB_HOST=localhost
@@ -74,7 +67,7 @@ KhelKud_Admin_Dashboard/
    ```
 
 4. Database Initialization:
-   Ensure PostgreSQL is running and create the database named `khelkud_db`.
+   Ensure PostgreSQL is running and create the database named `supply_chain_db`.
 
 5. Start the backend server:
    ```bash
@@ -104,7 +97,7 @@ KhelKud_Admin_Dashboard/
    ```bash
    npm run dev
    ```
-   The application will be available at `http://localhost:5173`.
+   The application will be available at `http://localhost:3000`.
 
 ---
 
@@ -119,14 +112,5 @@ KhelKud_Admin_Dashboard/
 
 ---
 
-## 🤝 Contributing
 
-1. Fork the Project
-2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the Branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
 
-## 📄 License
-
-Distributed under the MIT License.
