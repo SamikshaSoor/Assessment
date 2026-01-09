@@ -1,9 +1,11 @@
 import { configureStore } from '@reduxjs/toolkit';
 import vendorReducer from './slices/vendorSlice';
+import productReducer from './slices/productSlice';
 
 export const store = configureStore({
   reducer: {
     vendors: vendorReducer,
+    products: productReducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({
