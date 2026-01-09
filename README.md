@@ -1,116 +1,131 @@
-# KhelKud Admin Dashboard
+# 🎮 KhelKud Admin Dashboard
 
-A comprehensive full-stack admin dashboard designed for efficient supply chain management, product tracking, and vendor oversight.
+A high-performance, full-stack Supply Chain Management and Admin Dashboard. This project provides a comprehensive suite of tools for tracking products, managing vendors, and visualizing supply chain data with a premium, modern interface.
 
-## 🚀 Features
-
-- **Dashboard Overview**: Real-time analytics and statistics.
-- **Product Management**: Complete CRUD operations for products with inventory tracking.
-- **Vendor Management**: Monitor and manage supplier relationships.
-- **Supply Chain Analytics**: Interactive charts and data visualization using Recharts.
-- **Data Operations**: Bulk export and import functionality for Excel data.
-- **Modern UI**: Sleek, responsive design built with Tailwind CSS and Radix UI components.
+---
 
 ## 🛠️ Tech Stack
 
-### Frontend
-- **Framework**: React.js (Vite)
-- **State Management**: Redux Toolkit
-- **Styling**: Tailwind CSS
-- **Forms**: React Hook Form with Zod validation
-- **API Client**: Axios
+### **Frontend** (Modern & Responsive UI)
+- **Framework**: [React.js](https://reactjs.org/) (Powered by **Vite**)
+- **State Management**: [Redux Toolkit](https://redux-toolkit.js.org/)
+- **Styling**: [Tailwind CSS](https://tailwindcss.com/)
+- **Components**: [Radix UI](https://www.radix-ui.com/) (Primitive UI components)
+- **Icons**: [Lucide React](https://lucide.dev/)
+- **Data Visualization**: [Recharts](https://recharts.org/)
+- **Forms**: [React Hook Form](https://react-hook-form.com/) with **Zod**
+- **Data Export**: [XLSX](https://sheetjs.com/) (Excel processing)
 
-### Backend
-- **Runtime**: Node.js
-- **Framework**: Express.js
-- **Database**: PostgreSQL
-- **ORM**: Sequelize
-- **Development**: Nodemon
-
----
-
-## 🏗️ Project Structure
-
-```text
-KhelKud_Admin_Dashboard/
-├── Assessment/             # Frontend Application (React + Vite)
-├── supply-chain-backend/   # Backend API (Express + Sequelize)
-└── README.md
-```
+### **Backend** (Robust & Scalable API)
+- **Runtime**: [Node.js](https://nodejs.org/)
+- **Framework**: [Express.js](https://expressjs.com/)
+- **Database**: [PostgreSQL](https://www.postgresql.org/)
+- **ORM**: [Sequelize](https://sequelize.org/)
+- **Validation**: [Express Validator](https://express-validator.github.io/docs/)
 
 ---
 
-## 🚦 Getting Started
+## 🚀 Getting Started
 
+Follow these steps to set up the project locally.
 
-### 1. Backend Setup
+### 📋 Prerequisites
+- **Node.js** (v18 or higher recommended)
+- **PostgreSQL** installed and running on your machine.
+- **npm** or **yarn** package manager.
 
-1. Navigate to the backend directory:
+---
+
+### � Step 1: Backend Configuration
+
+The backend handles the API logic and database communication.
+
+1. **Navigate to the backend directory**:
    ```bash
    cd supply-chain-backend
    ```
 
-2. Install dependencies:
+2. **Install Dependencies**:
    ```bash
    npm install
    ```
 
-3. Configure Environment Variables:
-   Create a `.env` file in the `supply-chain-backend` directory and add your PostgreSQL credentials:
+3. **Environment Setup**:
+   Create a `.env` file in the root of `supply-chain-backend/` and add the following:
    ```env
+   # Database Configuration
    DB_NAME=supply_chain_db
-   DB_USER=your_username
-   DB_PASSWORD=your_password
+   DB_USER=your_postgres_username
+   DB_PASSWORD=your_postgres_password
    DB_HOST=localhost
    DB_PORT=5432
+
+   # Server Configuration
    PORT=7777
    ```
+   *Note: Ensure you have created the database `supply_chain_db` in your PostgreSQL instance.*
 
-4. Database Initialization:
-   Ensure PostgreSQL is running and create the database named `supply_chain_db`.
-
-5. Start the backend server:
+4. **Start the Development Server**:
    ```bash
    npm run dev
    ```
-   The backend will start on `http://localhost:7777`.
+   The backend will now be running at `http://localhost:7777`.
 
-### 2. Frontend Setup
+---
 
-1. Navigate to the frontend directory:
+### 🔵 Step 2: Frontend Configuration
+
+The frontend provides the user interface for managing the supply chain.
+
+1. **Navigate to the frontend directory**:
    ```bash
    cd Assessment
    ```
 
-2. Install dependencies:
+2. **Install Dependencies**:
    ```bash
    npm install
    ```
 
-3. Configure Environment Variables:
-   Create a `.env` file in the `Assessment` directory:
+3. **Environment Setup**:
+   Create a `.env` file in the root of `Assessment/` and point it to your backend API:
    ```env
    VITE_API_BASE_URL=http://localhost:7777/api
    ```
 
-4. Start the frontend application:
+4. **Start the Application**:
    ```bash
    npm run dev
    ```
-   The application will be available at `http://localhost:3000`.
+   The application will launch at `http://localhost:3000` (or the port specified by Vite).
 
 ---
 
-## 📊 Scripts
+## ✨ Key Features
 
-### Backend
-- `npm run dev`: Starts the server with Nodemon for development.
-
-### Frontend
-- `npm run dev`: Starts the Vite development server.
-- `npm run build`: Builds the application for production.
+- **Inventory Control**: Add, update, and track products in real-time.
+- **Vendor Analytics**: Detailed insights into vendor performance and relationships.
+- **Live Reports**: Dynamic charts for visualizing supply chain efficiency.
+- **Excel Integration**: Import and export large datasets seamlessly.
+- **Responsive Design**: Fully optimized for Desktop, Tablet, and Mobile screens.
+- **Dark/Light Mode**: Premium UI with theme support.
 
 ---
 
+## 📂 Project Structure
 
+```text
+KhelKud_Admin_Dashboard/
+├── Assessment/             # Frontend React Application
+│   ├── src/components/     # Reusable UI components
+│   ├── src/pages/          # Main application pages
+│   └── src/store/          # Redux Toolkit state management
+├── supply-chain-backend/   # Express API Service
+│   ├── src/controllers/    # Request handling logic
+│   ├── src/models/         # Sequelize database models
+│   └── src/routes/         # API endpoint definitions
+└── README.md               # Documentation
+```
+
+---
 

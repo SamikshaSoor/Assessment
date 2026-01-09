@@ -4,12 +4,13 @@ const { generateInvoiceCode } = require('../utils/codeGenerator');
 const { Op } = require('sequelize');
 
 // Create Invoice
-const createInvoice = async (req, res) => {
+const createInvoice = async (req, res, next) => {
   const transaction = await sequelize.transaction();
 
   try {
     const {
       vendorId,
+      poId,
       poReference,
       invoiceDate,
       amount,
@@ -18,10 +19,9 @@ const createInvoice = async (req, res) => {
 
     // Validation
     if (!vendorId || !invoiceDate || !amount) {
-      return res.status(400).json({
-        success: false,
-        message: 'Required fields missing'
-      });
+      const error = new Error('Required fields missing');
+      error.statusCode = 400;
+      throw error;
     }
 
     // Auto-generate invoice number
@@ -30,6 +30,7 @@ const createInvoice = async (req, res) => {
     const invoice = await Invoice.create({
       invoiceNumber,
       vendorId,
+      poId,
       poReference,
       invoiceDate,
       amount,
@@ -47,17 +48,13 @@ const createInvoice = async (req, res) => {
     });
 
   } catch (error) {
-    await transaction.rollback();
-    console.error('Create Invoice Error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to create invoice'
-    });
+    if (transaction) await transaction.rollback();
+    next(error);
   }
 };
 
 // Get All Invoices
-const getInvoices = async (req, res) => {
+const getInvoices = async (req, res, next) => {
   try {
     const { search, paymentStatus, page = 1, limit = 10 } = req.query;
     const where = {};
@@ -76,6 +73,7 @@ const getInvoices = async (req, res) => {
       where,
       include: [{
         model: Vendor,
+        as: 'vendor',
         attributes: ['vendorName']
       }],
       limit: Number(limit),
@@ -92,35 +90,32 @@ const getInvoices = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Get Invoices Error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to fetch invoices'
-    });
+    next(error);
   }
 };
 
 // Get Invoice by ID
-const getInvoiceById = async (req, res) => {
+const getInvoiceById = async (req, res, next) => {
   try {
     const invoice = await Invoice.findByPk(req.params.id, {
       include: [
         {
           model: Vendor,
+          as: 'vendor',
           attributes: ['vendorName', 'email', 'phone', 'address', 'gst']
         },
         {
           model: PurchaseOrder,
+          as: 'purchaseOrder',
           attributes: ['poCode', 'totalAmount']
         }
       ]
     });
 
     if (!invoice) {
-      return res.status(404).json({
-        success: false,
-        message: 'Invoice not found'
-      });
+      const error = new Error('Invoice not found');
+      error.statusCode = 404;
+      throw error;
     }
 
     res.json({
@@ -129,11 +124,7 @@ const getInvoiceById = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Get Invoice By ID Error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to fetch invoice'
-    });
+    next(error);
   }
 };
 

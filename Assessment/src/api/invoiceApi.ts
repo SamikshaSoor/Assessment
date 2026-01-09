@@ -5,6 +5,7 @@ export interface Invoice {
   id: string;
   invoiceNumber: string;
   vendorId: string;
+  poId?: string;
   vendor?: {
     vendorName: string;
     email?: string;
@@ -28,6 +29,7 @@ export interface Invoice {
 
 export interface CreateInvoiceRequest {
   vendorId: string;
+  poId?: string;
   poReference?: string;
   invoiceDate: string;
   amount: number;
