@@ -31,18 +31,18 @@ PurchaseOrderItem.belongsTo(Product, {
 });
 
 // GRN relations
-GoodsReceipt.belongsTo(PurchaseOrder, { foreignKey: "poId", as: "po" });
-GoodsReceipt.belongsTo(Vendor, { foreignKey: "vendorId", as: "vendor" });
+// GoodsReceipt.belongsTo(PurchaseOrder, { foreignKey: "poId", as: "po" });
+// GoodsReceipt.belongsTo(Vendor, { foreignKey: "vendorId", as: "vendor" });
 
-GoodsReceipt.hasMany(GoodsReceiptItem, {
-  foreignKey: "goodsReceiptId",
-  as: "items",
-});
+// GoodsReceipt.hasMany(GoodsReceiptItem, {
+//   foreignKey: "goodsReceiptId",
+//   as: "items",
+// });
 
-GoodsReceiptItem.belongsTo(Product, {
-  foreignKey: "productId",
-  as: "product",
-});
+// GoodsReceiptItem.belongsTo(Product, {
+//   foreignKey: "productId",
+//   as: "product",
+// });
 
 Invoice.belongsTo(Vendor, { foreignKey: 'vendorId' });
 Invoice.belongsTo(PurchaseOrder, { foreignKey: 'poId' });

@@ -1,6 +1,7 @@
 const Vendor = require('../models/Vendor');
 const Product = require('../models/Product');
 const PurchaseOrder = require('../models/PurchaseOrder');
+const { Invoice } = require('../models');
 
 // VEN001, VEN002
 async function generateVendorCode() {
@@ -64,8 +65,34 @@ async function generatePOCode() {
   return `PO${String(lastNumber + 1).padStart(3, '0')}`;
 }
 
+// INV001, INV002
+async function generateInvoiceCode() {
+  try {
+    const lastInvoice = await Invoice.findOne({
+      order: [['createdAt', 'DESC']],
+      attributes: ['invoiceNumber']
+    });
+
+    if (!lastInvoice || !lastInvoice.invoiceNumber) {
+      return 'INV001';
+    }
+
+    const lastNumber = parseInt(lastInvoice.invoiceNumber.replace('INV', ''), 10);
+    
+    if (isNaN(lastNumber)) {
+      return 'INV001';
+    }
+    
+    return `INV${String(lastNumber + 1).padStart(3, '0')}`;
+  } catch (error) {
+    console.error('Generate Invoice Code Error:', error);
+    return 'INV001';
+  }
+}
+
 module.exports = {
   generateVendorCode,
   generateProductCode,
-  generatePOCode
+  generatePOCode,
+  generateInvoiceCode
 };

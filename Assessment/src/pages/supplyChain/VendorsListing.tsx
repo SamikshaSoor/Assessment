@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, Plus, MoreVertical, Edit, Eye, Trash2 } from 'lucide-react';
 import { ResponsiveTable, TableColumn } from '../../components/responsive/ResponsiveTable';
 import { ResponsivePageHeader } from '../../components/responsive/ResponsiveFilters';
@@ -8,9 +8,14 @@ import { ExportButtonDropdown } from '../../components/ExportButtonDropdown';
 import { ImportButtonDropdown } from '../../components/ImportButtonDropdown';
 import { exportTableToCSV } from '../../utils/csvUtils';
 import { useResponsive } from '../../design-system/useResponsive';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { fetchVendors, deleteVendor, updateVendorStatus } from '../../store/slices/vendorSlice';
 
 export function VendorsListing() {
   const { isMobile } = useResponsive();
+  const dispatch = useAppDispatch();
+  const { vendors, loading, total, page, totalPages } = useAppSelector((state) => state.vendors);
+  
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -18,90 +23,34 @@ export function VendorsListing() {
   const [pageSize, setPageSize] = useState(10);
   const [showActionMenu, setShowActionMenu] = useState<string | null>(null);
 
+  // Load vendors on component mount and when filters change
+  useEffect(() => {
+    const params: any = {
+      page: currentPage,
+      limit: pageSize,
+    };
+
+    if (searchQuery) params.search = searchQuery;
+    if (statusFilter !== 'all') params.status = statusFilter;
+
+    dispatch(fetchVendors(params));
+  }, [dispatch, currentPage, pageSize, searchQuery, statusFilter]);
+
   const navigateTo = (path: string) => {
     const event = new CustomEvent('navigate', { detail: { path } });
     window.dispatchEvent(event);
   };
 
-  // Mock vendor data
-  const vendors = [
-    {
-      id: 'VEN001',
-      vendorName: 'SportsPro Equipment Ltd.',
-      contactPerson: 'Rajesh Kumar',
-      phone: '+91 98765 43210',
-      email: 'rajesh@sportspro.com',
-      categories: 'Sports Equipment, Apparel',
-      status: 'Active',
-    },
-    {
-      id: 'VEN002',
-      vendorName: 'FitGear Supplies',
-      contactPerson: 'Priya Sharma',
-      phone: '+91 98765 43211',
-      email: 'priya@fitgear.com',
-      categories: 'Gym Equipment',
-      status: 'Active',
-    },
-    {
-      id: 'VEN003',
-      vendorName: 'Aqua Sports International',
-      contactPerson: 'Amit Patel',
-      phone: '+91 98765 43212',
-      email: 'amit@aquasports.com',
-      categories: 'Swimming Gear',
-      status: 'Active',
-    },
-    {
-      id: 'VEN004',
-      vendorName: 'TeamWear India',
-      contactPerson: 'Neha Verma',
-      phone: '+91 98765 43213',
-      email: 'neha@teamwear.com',
-      categories: 'Apparel, Accessories',
-      status: 'Inactive',
-    },
-    {
-      id: 'VEN005',
-      vendorName: 'Premier Sports Solutions',
-      contactPerson: 'Vikram Singh',
-      phone: '+91 98765 43214',
-      email: 'vikram@premiersports.com',
-      categories: 'Sports Equipment, Maintenance',
-      status: 'Active',
-    },
-    {
-      id: 'VEN006',
-      vendorName: 'SafePlay Equipment Co.',
-      contactPerson: 'Anjali Desai',
-      phone: '+91 98765 43215',
-      email: 'anjali@safeplay.com',
-      categories: 'Safety Equipment',
-      status: 'Active',
-    },
-  ];
-
-  // Filter data
+  // Filter data locally for category (since backend doesn't support it yet)
   const getFilteredData = () => {
     let filtered = [...vendors];
 
-    // Apply status filter
-    if (statusFilter !== 'all') {
-      filtered = filtered.filter(v => v.status.toLowerCase() === statusFilter);
-    }
-
-    // Apply category filter
+    // Apply category filter locally
     if (categoryFilter !== 'all') {
-      filtered = filtered.filter(v => v.categories.toLowerCase().includes(categoryFilter));
-    }
-
-    // Apply search
-    if (searchQuery) {
-      filtered = filtered.filter(v =>
-        v.vendorName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        v.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        v.contactPerson.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        v.email.toLowerCase().includes(searchQuery.toLowerCase())
+      filtered = filtered.filter(v => 
+        v.categories.some(cat => 
+          cat.toLowerCase().includes(categoryFilter.toLowerCase())
+        )
       );
     }
 
@@ -112,25 +61,65 @@ export function VendorsListing() {
 
   const handleExport = (format: 'csv' | 'excel' | 'pdf') => {
     if (format === 'csv') {
-      exportTableToCSV(filteredData, 'vendors.csv');
+      const exportData = filteredData.map(vendor => ({
+        'Vendor ID': vendor.vendorCode,
+        'Vendor Name': vendor.vendorName,
+        'Contact Person': vendor.contactPerson,
+        'Phone': vendor.phone,
+        'Email': vendor.email,
+        'Categories': vendor.categories.join(', '),
+        'Status': vendor.status,
+      }));
+      exportTableToCSV(exportData, 'vendors.csv');
     }
   };
 
   const handleImport = (file: File) => {
     console.log('Importing file:', file.name);
+    // Implement import logic
   };
 
   const handleRowClick = (row: any) => {
     navigateTo(`/supply-chain/vendors/${row.id}`);
   };
 
+  const handleDeleteVendor = async (vendorId: string) => {
+    if (window.confirm('Are you sure you want to delete this vendor?')) {
+      try {
+        await dispatch(deleteVendor(vendorId)).unwrap();
+        // Refresh the list
+        dispatch(fetchVendors({ page: currentPage, limit: pageSize }));
+      } catch (error) {
+        console.error('Error deleting vendor:', error);
+      }
+    }
+  };
+
+  const handleStatusToggle = async (vendorId: string, currentStatus: string) => {
+    const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
+    try {
+      await dispatch(updateVendorStatus({ id: vendorId, status: newStatus })).unwrap();
+    } catch (error) {
+      console.error('Error updating vendor status:', error);
+    }
+  };
+
   const columns: TableColumn[] = [
-    { key: 'id', label: 'Vendor ID', priority: 1 },
+    { key: 'vendorCode', label: 'Vendor ID', priority: 1 },
     { key: 'vendorName', label: 'Vendor Name', priority: 2 },
     { key: 'contactPerson', label: 'Contact Person', hiddenOn: ['mobile'] },
     { key: 'phone', label: 'Phone', hiddenOn: ['mobile', 'tablet'] },
     { key: 'email', label: 'Email', hiddenOn: ['mobile'] },
-    { key: 'categories', label: 'Linked Categories', hiddenOn: ['mobile', 'tablet'] },
+    {
+      key: 'categories',
+      label: 'Linked Categories',
+      hiddenOn: ['mobile', 'tablet'],
+      renderCell: (row) => (
+        <span className="text-sm text-[#262C36]">
+          {row.categories.join(', ')}
+        </span>
+      ),
+    },
     {
       key: 'status',
       label: 'Status',
@@ -138,10 +127,10 @@ export function VendorsListing() {
       renderCell: (row) => (
         <span
           className={`status-badge ${
-            row.status === 'Active' ? 'status-success' : 'status-danger'
+            row.status === 'active' ? 'status-success' : 'status-danger'
           }`}
         >
-          {row.status}
+          {row.status === 'active' ? 'Active' : 'Inactive'}
         </span>
       ),
     },
@@ -187,6 +176,7 @@ export function VendorsListing() {
               <button
                 onClick={(e) => {
                   e.stopPropagation();
+                  handleDeleteVendor(row.id);
                   setShowActionMenu(null);
                 }}
                 className="w-full px-4 py-2 text-left text-sm text-[#F56565] hover:bg-[#FEF2F2] flex items-center gap-2"
@@ -279,20 +269,29 @@ export function VendorsListing() {
           </div>
 
           {/* Table */}
-          <ResponsiveTable
-            columns={columns}
-            data={filteredData}
-            currentPage={currentPage}
-            totalPages={Math.ceil(filteredData.length / pageSize)}
-            onPageChange={setCurrentPage}
-            onRowClick={handleRowClick}
-          />
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <div className="text-center">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#0A6659] mx-auto mb-4"></div>
+                <p className="text-[#718096]">Loading vendors...</p>
+              </div>
+            </div>
+          ) : (
+            <ResponsiveTable
+              columns={columns}
+              data={filteredData}
+              currentPage={currentPage}
+              totalPages={totalPages || Math.ceil(filteredData.length / pageSize)}
+              onPageChange={setCurrentPage}
+              onRowClick={handleRowClick}
+            />
+          )}
 
           {/* Results Count */}
           <div className="mt-4 pt-4 border-t border-[#262C3633]">
             <p className="text-sm text-[#718096]">
               Showing <strong className="text-[#262C36]">{filteredData.length}</strong> of{' '}
-              <strong className="text-[#262C36]">{vendors.length}</strong> vendors
+              <strong className="text-[#262C36]">{total || vendors.length}</strong> vendors
             </p>
           </div>
         </div>

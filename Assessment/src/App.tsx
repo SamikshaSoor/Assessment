@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Provider } from 'react-redux';
 import {
   Package,
   Users,
@@ -11,6 +12,7 @@ import { ResponsiveLayout } from './components/responsive/ResponsiveLayout';
 import { NavItem } from './components/responsive/ResponsiveSidebar';
 import { SupplyChainManagementModule } from './pages/modules/SupplyChainManagement';
 import { GlobalFilterProvider } from './contexts/GlobalFilterContext';
+import { store } from './store/store';
 
 // Navigation items with icons
 const navigationItems: NavItem[] = [
@@ -106,15 +108,17 @@ function App() {
 
   // Otherwise, render with layout
   return (
-    <GlobalFilterProvider>
-      <ResponsiveLayout
-        navItems={navigationItems}
-        activeNav={currentRoute}
-        onNavigate={handleNavigate}
-      >
-        {renderModule()}
-      </ResponsiveLayout>
-    </GlobalFilterProvider>
+    <Provider store={store}>
+      <GlobalFilterProvider>
+        <ResponsiveLayout
+          navItems={navigationItems}
+          activeNav={currentRoute}
+          onNavigate={handleNavigate}
+        >
+          {renderModule()}
+        </ResponsiveLayout>
+      </GlobalFilterProvider>
+    </Provider>
   );
 }
 

@@ -1,3 +1,6 @@
+const { DataTypes } = require('sequelize');
+const sequelize = require('../config/database');
+
 const Invoice = sequelize.define('Invoice', {
   id: {
     type: DataTypes.UUID,
@@ -5,11 +8,11 @@ const Invoice = sequelize.define('Invoice', {
     primaryKey: true
   },
 
-  invoiceCode: {
+  invoiceNumber: {
     type: DataTypes.STRING(50),
     unique: true,
     allowNull: false,
-    field: 'invoice_code'
+    field: 'invoice_number'
   },
 
   vendorId: {
@@ -18,45 +21,37 @@ const Invoice = sequelize.define('Invoice', {
     field: 'vendor_id'
   },
 
-  poId: {
-    type: DataTypes.UUID,
+  poReference: {
+    type: DataTypes.STRING(50),
     allowNull: true,
-    field: 'po_id'
+    field: 'po_reference'
   },
 
   invoiceDate: {
     type: DataTypes.DATE,
+    allowNull: false,
     field: 'invoice_date'
   },
 
-  dueDate: {
-    type: DataTypes.DATE,
-    field: 'due_date'
-  },
-
   amount: {
-    type: DataTypes.DECIMAL(10, 2)
+    type: DataTypes.DECIMAL(10, 2),
+    allowNull: false
   },
 
-  amountPaid: {
-    type: DataTypes.DECIMAL(10, 2),
-    defaultValue: 0,
-    field: 'amount_paid'
+  paymentStatus: {
+    type: DataTypes.ENUM('paid', 'pending', 'overdue', 'cancelled'),
+    defaultValue: 'pending',
+    field: 'payment_status'
+  },
+
+  invoiceDocument: {
+    type: DataTypes.STRING,
+    field: 'invoice_document'
   },
 
   status: {
-    type: DataTypes.ENUM('paid', 'pending', 'partial'),
-    defaultValue: 'pending'
-  },
-
-  paymentMethod: {
-    type: DataTypes.STRING(50),
-    field: 'payment_method'
-  },
-
-  documentPath: {
-    type: DataTypes.STRING,
-    field: 'document_path'
+    type: DataTypes.ENUM('active', 'inactive'),
+    defaultValue: 'active'
   },
 
   isDeleted: {
@@ -67,5 +62,11 @@ const Invoice = sequelize.define('Invoice', {
 
 }, {
   tableName: 'invoices',
-  underscored: true
+  underscored: true,
+  paranoid: false,
+  defaultScope: {
+    where: { isDeleted: false }
+  }
 });
+
+module.exports = Invoice;

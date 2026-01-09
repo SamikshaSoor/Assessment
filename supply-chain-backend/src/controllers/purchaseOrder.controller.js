@@ -57,7 +57,7 @@ const createPurchaseOrder = async (req, res) => {
       totalAmount += Number(item.quantity) * Number(item.rate);
 
       poItems.push({
-        product_id: product.id,
+        productId: product.id,
         quantity: item.quantity,
         rate: item.rate,
         amount: item.quantity * item.rate,
@@ -69,7 +69,7 @@ const createPurchaseOrder = async (req, res) => {
     const po = await PurchaseOrder.create(
       {
         poCode,
-        vendor_id: vendor.id,
+        vendorId: vendor.id,
         expectedDelivery,
         totalItems,
         totalAmount,
@@ -80,7 +80,7 @@ const createPurchaseOrder = async (req, res) => {
     );
 
     await PurchaseOrderItem.bulkCreate(
-      poItems.map((i) => ({ ...i, po_id: po.id })),
+      poItems.map((i) => ({ ...i, poId: po.id })),
       { transaction }
     );
 
