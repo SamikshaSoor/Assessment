@@ -4,6 +4,8 @@ const PurchaseOrder = require("./PurchaseOrder");
 const PurchaseOrderItem = require("./PurchaseOrderItem");
 const Invoice = require('./Invoice');
 const InvoiceItem = require('./InvoiceItem');
+const GoodsReceipt = require('./GoodsReceipt');
+const GoodsReceiptItem = require('./GoodsReceiptItem');
 
 
 // Vendor → Purchase Orders
@@ -31,24 +33,29 @@ PurchaseOrderItem.belongsTo(Product, {
 });
 
 // GRN relations
-// GoodsReceipt.belongsTo(PurchaseOrder, { foreignKey: "poId", as: "po" });
-// GoodsReceipt.belongsTo(Vendor, { foreignKey: "vendorId", as: "vendor" });
+GoodsReceipt.belongsTo(PurchaseOrder, { foreignKey: "poId", as: "purchaseOrder" });
+GoodsReceipt.belongsTo(Vendor, { foreignKey: "vendorId", as: "vendor" });
 
-// GoodsReceipt.hasMany(GoodsReceiptItem, {
-//   foreignKey: "goodsReceiptId",
-//   as: "items",
-// });
+GoodsReceipt.hasMany(GoodsReceiptItem, {
+  foreignKey: "goodsReceiptId",
+  as: "items",
+});
 
-// GoodsReceiptItem.belongsTo(Product, {
-//   foreignKey: "productId",
-//   as: "product",
-// });
+GoodsReceiptItem.belongsTo(GoodsReceipt, {
+  foreignKey: "goodsReceiptId",
+  as: "goodsReceipt",
+});
 
-Invoice.belongsTo(Vendor, { foreignKey: 'vendorId' });
-Invoice.belongsTo(PurchaseOrder, { foreignKey: 'poId' });
+GoodsReceiptItem.belongsTo(Product, {
+  foreignKey: "productId",
+  as: "product",
+});
 
-Invoice.hasMany(InvoiceItem, { foreignKey: 'invoiceId' });
-InvoiceItem.belongsTo(Invoice, { foreignKey: 'invoiceId' });
+Invoice.belongsTo(Vendor, { foreignKey: 'vendorId', as: 'vendor' });
+Invoice.belongsTo(PurchaseOrder, { foreignKey: 'poId', as: 'purchaseOrder' });
+
+Invoice.hasMany(InvoiceItem, { foreignKey: 'invoiceId', as: 'items' });
+InvoiceItem.belongsTo(Invoice, { foreignKey: 'invoiceId', as: 'invoice' });
 
 module.exports = {
   Vendor,
@@ -57,4 +64,6 @@ module.exports = {
   PurchaseOrderItem,
   Invoice,
   InvoiceItem,
+  GoodsReceipt,
+  GoodsReceiptItem
 };

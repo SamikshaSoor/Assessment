@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, Plus, MoreVertical, Edit, Eye, XCircle } from 'lucide-react';
 import { ResponsiveTable, TableColumn } from '../../components/responsive/ResponsiveTable';
 import { ResponsivePageHeader } from '../../components/responsive/ResponsiveFilters';
@@ -8,79 +8,57 @@ import { ExportButtonDropdown } from '../../components/ExportButtonDropdown';
 import { ImportButtonDropdown } from '../../components/ImportButtonDropdown';
 import { exportTableToCSV } from '../../utils/csvUtils';
 import { useResponsive } from '../../design-system/useResponsive';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { fetchPurchaseOrders } from '../../store/slices/purchaseOrderSlice';
 
 export function PurchaseOrdersListing() {
   const { isMobile } = useResponsive();
+  const dispatch = useAppDispatch();
+  const { purchaseOrders, loading, total, page, totalPages } = useAppSelector((state) => state.purchaseOrders);
+  
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [vendorFilter, setVendorFilter] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize] = useState(10);
   const [showActionMenu, setShowActionMenu] = useState<string | null>(null);
+
+  // Load purchase orders on component mount and when filters change
+  useEffect(() => {
+    const params: any = {
+      page: currentPage,
+      limit: pageSize,
+    };
+
+    if (searchQuery) params.search = searchQuery;
+    if (statusFilter !== 'all') params.status = statusFilter;
+
+    dispatch(fetchPurchaseOrders(params));
+  }, [dispatch, currentPage, pageSize, searchQuery, statusFilter]);
 
   const navigateTo = (path: string) => {
     const event = new CustomEvent('navigate', { detail: { path } });
     window.dispatchEvent(event);
   };
 
-  const purchaseOrders = [
-    {
-      id: 'PO001',
-      vendor: 'SportsPro Equipment Ltd.',
-      totalItems: 5,
-      totalAmount: '₹45,000',
-      expectedDelivery: '2024-11-25',
-      status: 'Received',
-    },
-    {
-      id: 'PO002',
-      vendor: 'FitGear Supplies',
-      totalItems: 3,
-      totalAmount: '₹28,500',
-      expectedDelivery: '2024-11-28',
-      status: 'Sent',
-    },
-    {
-      id: 'PO003',
-      vendor: 'Aqua Sports International',
-      totalItems: 8,
-      totalAmount: '₹67,200',
-      expectedDelivery: '2024-12-01',
-      status: 'Draft',
-    },
-    {
-      id: 'PO004',
-      vendor: 'TeamWear India',
-      totalItems: 12,
-      totalAmount: '₹92,400',
-      expectedDelivery: '2024-11-30',
-      status: 'Sent',
-    },
-    {
-      id: 'PO005',
-      vendor: 'Premier Sports Solutions',
-      totalItems: 6,
-      totalAmount: '₹54,000',
-      expectedDelivery: '2024-11-22',
-      status: 'Cancelled',
-    },
-  ];
+  // Transform data for table display
+  const transformedData = Array.isArray(purchaseOrders) ? purchaseOrders.map(po => ({
+    id: po.poCode,
+    vendor: po.vendor?.vendorName || 'N/A',
+    totalItems: po.totalItems,
+    totalAmount: `₹${Number(po.totalAmount).toLocaleString('en-IN')}`,
+    expectedDelivery: new Date(po.expectedDelivery).toLocaleDateString('en-GB'),
+    status: po.status.charAt(0).toUpperCase() + po.status.slice(1),
+    originalId: po.id,
+  })) : [];
 
+  // Filter data locally for vendor (since backend doesn't support it yet)
   const getFilteredData = () => {
-    let filtered = [...purchaseOrders];
-
-    if (statusFilter !== 'all') {
-      filtered = filtered.filter(po => po.status.toLowerCase() === statusFilter);
-    }
+    let filtered = [...transformedData];
 
     if (vendorFilter !== 'all') {
-      filtered = filtered.filter(po => po.vendor.toLowerCase().includes(vendorFilter));
-    }
-
-    if (searchQuery) {
-      filtered = filtered.filter(po =>
-        po.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        po.vendor.toLowerCase().includes(searchQuery.toLowerCase())
+      filtered = filtered.filter(po => 
+        po.vendor.toLowerCase().includes(vendorFilter.toLowerCase())
       );
     }
 
@@ -100,7 +78,9 @@ export function PurchaseOrdersListing() {
   };
 
   const handleRowClick = (row: any) => {
-    navigateTo(`/supply-chain/purchase-orders/${row.id}`);
+    // Use originalId if available, otherwise use id
+    const poId = row.originalId || row.id;
+    navigateTo(`/supply-chain/purchase-orders/${poId}`);
   };
 
   const columns: TableColumn[] = [
@@ -149,7 +129,8 @@ export function PurchaseOrdersListing() {
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  navigateTo(`/supply-chain/purchase-orders/${row.id}`);
+                  const poId = row.originalId || row.id;
+                  navigateTo(`/supply-chain/purchase-orders/${poId}`);
                   setShowActionMenu(null);
                 }}
                 className="w-full px-4 py-2 text-left text-sm text-[#262C36] hover:bg-[#F7F7F7] flex items-center gap-2"
@@ -160,7 +141,8 @@ export function PurchaseOrdersListing() {
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  navigateTo(`/supply-chain/purchase-orders/edit/${row.id}`);
+                  const poId = row.originalId || row.id;
+                  navigateTo(`/supply-chain/purchase-orders/edit/${poId}`);
                   setShowActionMenu(null);
                 }}
                 className="w-full px-4 py-2 text-left text-sm text-[#262C36] hover:bg-[#F7F7F7] flex items-center gap-2"
@@ -256,19 +238,28 @@ export function PurchaseOrdersListing() {
             </button>
           </div>
 
-          <ResponsiveTable
-            columns={columns}
-            data={filteredData}
-            currentPage={currentPage}
-            totalPages={Math.ceil(filteredData.length / pageSize)}
-            onPageChange={setCurrentPage}
-            onRowClick={handleRowClick}
-          />
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <div className="text-center">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#0A6659] mx-auto mb-4"></div>
+                <p className="text-[#718096]">Loading purchase orders...</p>
+              </div>
+            </div>
+          ) : (
+            <ResponsiveTable
+              columns={columns}
+              data={filteredData}
+              currentPage={currentPage}
+              totalPages={totalPages || Math.ceil(filteredData.length / pageSize)}
+              onPageChange={setCurrentPage}
+              onRowClick={handleRowClick}
+            />
+          )}
 
           <div className="mt-4 pt-4 border-t border-[#262C3633]">
             <p className="text-sm text-[#718096]">
               Showing <strong className="text-[#262C36]">{filteredData.length}</strong> of{' '}
-              <strong className="text-[#262C36]">{purchaseOrders.length}</strong> purchase orders
+              <strong className="text-[#262C36]">{total || purchaseOrders.length}</strong> purchase orders
             </p>
           </div>
         </div>

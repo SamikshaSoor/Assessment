@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, Plus, MoreVertical, Edit, Eye } from 'lucide-react';
 import { ResponsiveTable, TableColumn } from '../../components/responsive/ResponsiveTable';
 import { ResponsivePageHeader } from '../../components/responsive/ResponsiveFilters';
@@ -8,42 +8,50 @@ import { ExportButtonDropdown } from '../../components/ExportButtonDropdown';
 import { ImportButtonDropdown } from '../../components/ImportButtonDropdown';
 import { exportTableToCSV } from '../../utils/csvUtils';
 import { useResponsive } from '../../design-system/useResponsive';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { fetchInvoices } from '../../store/slices/invoiceSlice';
 
 export function InvoicesListing() {
   const { isMobile } = useResponsive();
+  const dispatch = useAppDispatch();
+  const { invoices, loading, total, page, totalPages } = useAppSelector((state) => state.invoices);
+  
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize] = useState(10);
   const [showActionMenu, setShowActionMenu] = useState<string | null>(null);
+
+  // Load invoices on component mount and when filters change
+  useEffect(() => {
+    const params: any = {
+      page: currentPage,
+      limit: pageSize,
+    };
+
+    if (searchQuery) params.search = searchQuery;
+    if (statusFilter !== 'all') params.paymentStatus = statusFilter;
+
+    dispatch(fetchInvoices(params));
+  }, [dispatch, currentPage, pageSize, searchQuery, statusFilter]);
 
   const navigateTo = (path: string) => {
     const event = new CustomEvent('navigate', { detail: { path } });
     window.dispatchEvent(event);
   };
 
-  const invoices = [
-    { id: 'INV001', vendor: 'SportsPro Equipment Ltd.', poReference: 'PO001', invoiceDate: '2024-11-21', amount: '₹45,000', paymentStatus: 'Paid' },
-    { id: 'INV002', vendor: 'FitGear Supplies', poReference: 'PO002', invoiceDate: '2024-11-16', amount: '₹28,500', paymentStatus: 'Pending' },
-    { id: 'INV003', vendor: 'Aqua Sports International', poReference: 'PO003', invoiceDate: '2024-11-12', amount: '₹67,200', paymentStatus: 'Paid' },
-    { id: 'INV004', vendor: 'TeamWear India', poReference: 'PO004', invoiceDate: '2024-11-10', amount: '₹92,400', paymentStatus: 'Pending' },
-  ];
+  // Transform data for table display
+  const transformedData = Array.isArray(invoices) ? invoices.map(inv => ({
+    id: inv.invoiceNumber,
+    vendor: inv.vendor?.vendorName || 'N/A',
+    poReference: inv.poReference || 'N/A',
+    invoiceDate: new Date(inv.invoiceDate).toLocaleDateString('en-GB'),
+    amount: `₹${Number(inv.amount).toLocaleString('en-IN')}`,
+    paymentStatus: inv.paymentStatus?.charAt(0).toUpperCase() + inv.paymentStatus?.slice(1) || 'N/A',
+    originalId: inv.id,
+  })) : [];
 
-  const getFilteredData = () => {
-    let filtered = [...invoices];
-    if (statusFilter !== 'all') {
-      filtered = filtered.filter(i => i.paymentStatus.toLowerCase() === statusFilter);
-    }
-    if (searchQuery) {
-      filtered = filtered.filter(i =>
-        i.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        i.vendor.toLowerCase().includes(searchQuery.toLowerCase())
-      );
-    }
-    return filtered;
-  };
-
-  const filteredData = getFilteredData();
+  const filteredData = transformedData;
 
   const columns: TableColumn[] = [
     { key: 'id', label: 'Invoice Number', priority: 1 },
@@ -81,7 +89,8 @@ export function InvoicesListing() {
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  navigateTo(`/supply-chain/invoices/${row.id}`);
+                  const invId = row.originalId || row.id;
+                  navigateTo(`/supply-chain/invoices/${invId}`);
                   setShowActionMenu(null);
                 }}
                 className="w-full px-4 py-2 text-left text-sm text-[#262C36] hover:bg-[#F7F7F7] flex items-center gap-2"
@@ -92,7 +101,8 @@ export function InvoicesListing() {
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  navigateTo(`/supply-chain/invoices/edit/${row.id}`);
+                  const invId = row.originalId || row.id;
+                  navigateTo(`/supply-chain/invoices/edit/${invId}`);
                   setShowActionMenu(null);
                 }}
                 className="w-full px-4 py-2 text-left text-sm text-[#262C36] hover:bg-[#F7F7F7] flex items-center gap-2"
@@ -161,19 +171,31 @@ export function InvoicesListing() {
             </button>
           </div>
 
-          <ResponsiveTable
-            columns={columns}
-            data={filteredData}
-            currentPage={currentPage}
-            totalPages={Math.ceil(filteredData.length / pageSize)}
-            onPageChange={setCurrentPage}
-            onRowClick={(row) => navigateTo(`/supply-chain/invoices/${row.id}`)}
-          />
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <div className="text-center">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#0A6659] mx-auto mb-4"></div>
+                <p className="text-[#718096]">Loading invoices...</p>
+              </div>
+            </div>
+          ) : (
+            <ResponsiveTable
+              columns={columns}
+              data={filteredData}
+              currentPage={currentPage}
+              totalPages={totalPages || Math.ceil(filteredData.length / pageSize)}
+              onPageChange={setCurrentPage}
+              onRowClick={(row) => {
+                const invId = row.originalId || row.id;
+                navigateTo(`/supply-chain/invoices/${invId}`);
+              }}
+            />
+          )}
 
           <div className="mt-4 pt-4 border-t border-[#262C3633]">
             <p className="text-sm text-[#718096]">
-              Showing <strong className="text-[#262C36]">{filteredData.length}</strong> of{' '}
-              <strong className="text-[#262C36]">{invoices.length}</strong> invoices
+              Showing <strong className="text-[#262C36]">{filteredData?.length || 0}</strong> of{' '}
+              <strong className="text-[#262C36]">{total || 0}</strong> invoices
             </p>
           </div>
         </div>

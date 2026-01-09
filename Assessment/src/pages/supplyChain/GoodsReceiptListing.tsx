@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, MoreVertical, Eye } from 'lucide-react';
 import { ResponsiveTable, TableColumn } from '../../components/responsive/ResponsiveTable';
 import { ResponsivePageHeader } from '../../components/responsive/ResponsiveFilters';
@@ -7,38 +7,53 @@ import { FilterButtonDropdown } from '../../components/FilterButtonDropdown';
 import { ExportButtonDropdown } from '../../components/ExportButtonDropdown';
 import { exportTableToCSV } from '../../utils/csvUtils';
 import { useResponsive } from '../../design-system/useResponsive';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { fetchGoodsReceipts } from '../../store/slices/goodsReceiptSlice';
 
 export function GoodsReceiptListing() {
   const { isMobile } = useResponsive();
+  const dispatch = useAppDispatch();
+  const { goodsReceipts, loading, total } = useAppSelector((state) => state.goodsReceipts);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize] = useState(10);
   const [showActionMenu, setShowActionMenu] = useState<string | null>(null);
+
+  useEffect(() => {
+    dispatch(fetchGoodsReceipts());
+  }, [dispatch]);
 
   const navigateTo = (path: string) => {
     const event = new CustomEvent('navigate', { detail: { path } });
     window.dispatchEvent(event);
   };
 
-  const grns = [
-    { id: 'GRN001', poReference: 'PO001', vendor: 'SportsPro Equipment Ltd.', receivedDate: '2024-11-22', status: 'Confirmed' },
-    { id: 'GRN002', poReference: 'PO003', vendor: 'Aqua Sports International', receivedDate: '2024-11-20', status: 'Pending' },
-    { id: 'GRN003', poReference: 'PO005', vendor: 'Premier Sports Solutions', receivedDate: '2024-11-18', status: 'Confirmed' },
-  ];
+  const transformData = () => {
+    return goodsReceipts.map(grn => ({
+      id: grn.grnCode,
+      poReference: grn.purchaseOrder?.poCode || 'N/A',
+      vendor: grn.vendor?.vendorName || 'N/A',
+      receivedDate: new Date(grn.receivedDate).toLocaleDateString('en-GB'),
+      status: grn.status.charAt(0).toUpperCase() + grn.status.slice(1),
+      originalId: grn.id
+    }));
+  };
 
   const getFilteredData = () => {
-    let filtered = [...grns];
+    let transformed = transformData();
     if (statusFilter !== 'all') {
-      filtered = filtered.filter(g => g.status.toLowerCase() === statusFilter);
+      transformed = transformed.filter(g => g.status.toLowerCase() === statusFilter.toLowerCase());
     }
     if (searchQuery) {
-      filtered = filtered.filter(g =>
+      transformed = transformed.filter(g =>
         g.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        g.poReference.toLowerCase().includes(searchQuery.toLowerCase())
+        g.poReference.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        g.vendor.toLowerCase().includes(searchQuery.toLowerCase())
       );
     }
-    return filtered;
+    return transformed;
   };
 
   const filteredData = getFilteredData();
@@ -78,7 +93,7 @@ export function GoodsReceiptListing() {
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  navigateTo(`/supply-chain/goods-receipt/${row.id}`);
+                  navigateTo(`/supply-chain/goods-receipt/${row.originalId}`);
                   setShowActionMenu(null);
                 }}
                 className="w-full px-4 py-2 text-left text-sm text-[#262C36] hover:bg-[#F7F7F7] flex items-center gap-2"
@@ -138,19 +153,28 @@ export function GoodsReceiptListing() {
             <ExportButtonDropdown onExport={(format) => exportTableToCSV(filteredData, 'grn.csv')} />
           </div>
 
-          <ResponsiveTable
-            columns={columns}
-            data={filteredData}
-            currentPage={currentPage}
-            totalPages={Math.ceil(filteredData.length / pageSize)}
-            onPageChange={setCurrentPage}
-            onRowClick={(row) => navigateTo(`/supply-chain/goods-receipt/${row.id}`)}
-          />
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <div className="text-center">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#0A6659] mx-auto mb-4"></div>
+                <p className="text-[#718096]">Loading GRN records...</p>
+              </div>
+            </div>
+          ) : (
+            <ResponsiveTable
+              columns={columns}
+              data={filteredData}
+              currentPage={currentPage}
+              totalPages={Math.ceil(filteredData.length / pageSize)}
+              onPageChange={setCurrentPage}
+              onRowClick={(row) => navigateTo(`/supply-chain/goods-receipt/${row.originalId}`)}
+            />
+          )}
 
           <div className="mt-4 pt-4 border-t border-[#262C3633]">
             <p className="text-sm text-[#718096]">
               Showing <strong className="text-[#262C36]">{filteredData.length}</strong> of{' '}
-              <strong className="text-[#262C36]">{grns.length}</strong> GRN records
+              <strong className="text-[#262C36]">{total || goodsReceipts.length}</strong> GRN records
             </p>
           </div>
         </div>

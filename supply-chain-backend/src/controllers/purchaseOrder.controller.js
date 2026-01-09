@@ -7,60 +7,53 @@ const {
 } = require("../models");
 
 const { generatePOCode } = require("../utils/codeGenerator");
+const { PO_STATUS } = require("../utils/constants");
+const { Op } = require("sequelize");
 
-const createPurchaseOrder = async (req, res) => {
+const createPurchaseOrder = async (req, res, next) => {
   const transaction = await sequelize.transaction();
 
   try {
-    const { vendorName, expectedDelivery, items, notes } = req.body;
+    const { vendorId, expectedDelivery, items, notes } = req.body;
 
-    if (!vendorName || !expectedDelivery || !items?.length) {
+    if (!vendorId || !expectedDelivery || !items?.length) {
       return res.status(400).json({
         success: false,
         message: "Required fields missing",
       });
     }
 
-    const vendor = await Vendor.findOne({
-      where: { vendorName },
-      transaction,
-    });
+    const vendor = await Vendor.findByPk(vendorId, { transaction });
 
     if (!vendor) {
-      throw new Error("Vendor not found");
+      const error = new Error("Vendor not found");
+      error.statusCode = 404;
+      throw error;
     }
 
-    // Bulk fetch products to avoid N+1 query
-    const productNames = items.map(item => item.productName);
-    const products = await Product.findAll({
-      where: { productName: productNames },
-      transaction,
-    });
-
-    const productMap = products.reduce((map, product) => {
-      map[product.productName] = product;
-      return map;
-    }, {});
-
+    const poItems = [];
     let totalItems = 0;
     let totalAmount = 0;
-    const poItems = [];
 
     for (const item of items) {
-      const product = productMap[item.productName];
+      const product = await Product.findByPk(item.productId, { transaction });
       
       if (!product) {
-        throw new Error(`Product not found: ${item.productName}`);
+        throw new Error(`Product mapping failed for ID: ${item.productId}`);
       }
 
-      totalItems += Number(item.quantity);
-      totalAmount += Number(item.quantity) * Number(item.rate);
+      const quantity = Number(item.quantity);
+      const rate = Number(item.rate);
+      const rowAmount = quantity * rate;
+
+      totalItems += quantity;
+      totalAmount += rowAmount;
 
       poItems.push({
         productId: product.id,
-        quantity: item.quantity,
-        rate: item.rate,
-        amount: item.quantity * item.rate,
+        quantity,
+        rate,
+        amount: rowAmount,
       });
     }
 
@@ -74,7 +67,7 @@ const createPurchaseOrder = async (req, res) => {
         totalItems,
         totalAmount,
         notes,
-        status: "draft",
+        status: PO_STATUS.DRAFT,
       },
       { transaction }
     );
@@ -89,22 +82,27 @@ const createPurchaseOrder = async (req, res) => {
     return res.status(201).json({
       success: true,
       message: "Purchase Order created successfully",
-      data: {
-        poCode: po.poCode,
-      },
+      data: po,
     });
   } catch (error) {
     await transaction.rollback();
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    next(error);
   }
 };
 
-const getPurchaseOrders = async (req, res) => {
+const getPurchaseOrders = async (req, res, next) => {
   try {
-    const orders = await PurchaseOrder.findAll({
+    const { search, page = 1, limit = 10 } = req.query;
+    const where = {};
+
+    if (search) {
+      where.poCode = { [Op.iLike]: `%${search}%` };
+    }
+
+    const offset = (page - 1) * limit;
+
+    const { rows: orders, count } = await PurchaseOrder.findAndCountAll({
+      where,
       include: [
         {
           model: Vendor,
@@ -112,22 +110,24 @@ const getPurchaseOrders = async (req, res) => {
           attributes: ['vendorName']
         }
       ],
+      limit: Number(limit),
+      offset,
       order: [['createdAt', 'DESC']]
     });
 
     res.json({
       success: true,
+      total: count,
+      page: Number(page),
+      totalPages: Math.ceil(count / limit),
       data: orders
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message
-    });
+    next(error);
   }
 };
 
-const getPurchaseOrderById = async (req, res) => {
+const getPurchaseOrderById = async (req, res, next) => {
   try {
     const po = await PurchaseOrder.findByPk(req.params.id, {
       include: [
@@ -151,10 +151,9 @@ const getPurchaseOrderById = async (req, res) => {
     });
 
     if (!po) {
-      return res.status(404).json({ 
-        success: false,
-        message: 'Purchase Order not found' 
-      });
+      const error = new Error('Purchase Order not found');
+      error.statusCode = 404;
+      throw error;
     }
 
     res.json({
@@ -162,15 +161,66 @@ const getPurchaseOrderById = async (req, res) => {
       data: po
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message
+    next(error);
+  }
+};
+
+const updatePurchaseOrderStatus = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+
+    if (!Object.values(PO_STATUS).includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid status",
+      });
+    }
+
+    const po = await PurchaseOrder.findByPk(id);
+
+    if (!po) {
+      const error = new Error("Purchase Order not found");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    await po.update({ status });
+
+    // Fetch updated PO with associations
+    const updatedPo = await PurchaseOrder.findByPk(id, {
+      include: [
+        {
+          model: Vendor,
+          as: "vendor",
+          attributes: ["vendorName"],
+        },
+        {
+          model: PurchaseOrderItem,
+          as: "items",
+          include: [
+            {
+              model: Product,
+              as: "product",
+              attributes: ["productName"],
+            },
+          ],
+        },
+      ],
     });
+
+    res.json({
+      success: true,
+      data: updatedPo,
+    });
+  } catch (error) {
+    next(error);
   }
 };
 
 module.exports = {
   createPurchaseOrder,
   getPurchaseOrders,
-  getPurchaseOrderById
+  getPurchaseOrderById,
+  updatePurchaseOrderStatus,
 };

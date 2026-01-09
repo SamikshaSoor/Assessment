@@ -42,12 +42,21 @@ const createProduct = async (req, res) => {
   }
 };
 
-const getProducts = async (req, res) => {
+const getProducts = async (req, res, next) => {
   try {
-    const { search, status } = req.query;
-    const where = {};
+    const { search, status, page = 1, limit = 10 } = req.query;
+    const where = { isDeleted: false };
 
-    if (status) where.status = status;
+    if (status) {
+      // Handle the case where the frontend sends formatted status like 'In Stock'
+      const statusMap = {
+        'In Stock': 'instock',
+        'Low Stock': 'lowstock',
+        'Out of Stock': 'outofstock'
+      };
+      where.status = statusMap[status] || status.toLowerCase().replace(/\s+/g, '');
+    }
+
     if (search) {
       where[Op.or] = [
         { productName: { [Op.iLike]: `%${search}%` } },
@@ -55,10 +64,24 @@ const getProducts = async (req, res) => {
       ];
     }
 
-    const products = await Product.findAll({ where });
-    res.json(products);
+    const offset = (page - 1) * limit;
+
+    const { rows: products, count } = await Product.findAndCountAll({
+      where,
+      limit: Number(limit),
+      offset,
+      order: [['createdAt', 'DESC']]
+    });
+
+    res.json({
+      success: true,
+      total: count,
+      page: Number(page),
+      totalPages: Math.ceil(count / limit),
+      data: products
+    });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
 };
 

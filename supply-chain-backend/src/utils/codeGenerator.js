@@ -1,6 +1,7 @@
 const Vendor = require('../models/Vendor');
 const Product = require('../models/Product');
 const PurchaseOrder = require('../models/PurchaseOrder');
+const GoodsReceipt = require('../models/GoodsReceipt');
 const { Invoice } = require('../models');
 
 // VEN001, VEN002
@@ -65,6 +66,30 @@ async function generatePOCode() {
   return `PO${String(lastNumber + 1).padStart(3, '0')}`;
 }
 
+async function generateGRNCode() {
+  try {
+    const lastGRN = await GoodsReceipt.findOne({
+      order: [['createdAt', 'DESC']],
+      attributes: ['grnCode']
+    });
+
+    if (!lastGRN || !lastGRN.grnCode) {
+      return 'GRN001';
+    }
+
+    const lastNumber = parseInt(lastGRN.grnCode.replace('GRN', ''), 10);
+    
+    if (isNaN(lastNumber)) {
+      return 'GRN001';
+    }
+    
+    return `GRN${String(lastNumber + 1).padStart(3, '0')}`;
+  } catch (error) {
+    console.error('Generate GRN Code Error:', error);
+    return 'GRN001';
+  }
+}
+
 // INV001, INV002
 async function generateInvoiceCode() {
   try {
@@ -94,5 +119,6 @@ module.exports = {
   generateVendorCode,
   generateProductCode,
   generatePOCode,
+  generateGRNCode,
   generateInvoiceCode
 };

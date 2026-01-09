@@ -43,12 +43,13 @@ export function VendorsListing() {
 
   // Filter data locally for category (since backend doesn't support it yet)
   const getFilteredData = () => {
+    if (!Array.isArray(vendors)) return [];
     let filtered = [...vendors];
 
     // Apply category filter locally
     if (categoryFilter !== 'all') {
       filtered = filtered.filter(v => 
-        v.categories.some(cat => 
+        v.categories?.some((cat: string) => 
           cat.toLowerCase().includes(categoryFilter.toLowerCase())
         )
       );
@@ -290,8 +291,8 @@ export function VendorsListing() {
           {/* Results Count */}
           <div className="mt-4 pt-4 border-t border-[#262C3633]">
             <p className="text-sm text-[#718096]">
-              Showing <strong className="text-[#262C36]">{filteredData.length}</strong> of{' '}
-              <strong className="text-[#262C36]">{total || vendors.length}</strong> vendors
+              Showing <strong className="text-[#262C36]">{filteredData?.length || 0}</strong> of{' '}
+              <strong className="text-[#262C36]">{total || 0}</strong> vendors
             </p>
           </div>
         </div>

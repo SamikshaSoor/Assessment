@@ -241,8 +241,8 @@ export function ProductsListing() {
 
           <div className="mt-4 pt-4 border-t border-[#262C3633]">
             <p className="text-sm text-[#718096]">
-              Showing <strong className="text-[#262C36]">{products.length}</strong> of{' '}
-              <strong className="text-[#262C36]">{total}</strong> products
+              Showing <strong className="text-[#262C36]">{products?.length || 0}</strong> of{' '}
+              <strong className="text-[#262C36]">{total || 0}</strong> products
             </p>
           </div>
         </div>
