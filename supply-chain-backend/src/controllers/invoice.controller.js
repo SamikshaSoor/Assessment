@@ -39,16 +39,48 @@ const createInvoice = async (req, res, next) => {
       status: 'active'
     }, { transaction });
 
+    // NEW LOGIC: If poId is provided, fetch items from Purchase Order and create InvoiceItems
+    if (poId) {
+      const poItems = await PurchaseOrder.findByPk(poId, {
+        include: [{
+          model: PurchaseOrderItem,
+          as: 'items',
+          include: [{
+            model: Product,
+            as: 'product',
+            attributes: ['productName']
+          }]
+        }],
+        transaction
+      });
+
+      if (poItems && poItems.items) {
+        const invoiceItemsData = poItems.items.map(item => ({
+          invoiceId: invoice.id,
+          productId: item.productId,
+          productName: item.product?.productName || 'Unknown Product',
+          quantity: item.quantity,
+          unitPrice: item.rate,
+          total: item.amount,
+          tax: 0,
+          discount: 0
+        }));
+
+        await InvoiceItem.bulkCreate(invoiceItemsData, { transaction });
+      }
+    }
+
     await transaction.commit();
 
     res.status(201).json({
       success: true,
-      message: 'Invoice created successfully',
+      message: 'Invoice created successfully with items',
       data: invoice
     });
 
   } catch (error) {
     if (transaction) await transaction.rollback();
+    console.error('Create Invoice Error:', error);
     next(error);
   }
 };
@@ -108,6 +140,11 @@ const getInvoiceById = async (req, res, next) => {
           model: PurchaseOrder,
           as: 'purchaseOrder',
           attributes: ['poCode', 'totalAmount']
+        },
+        {
+          model: InvoiceItem,
+          as: 'items',
+          attributes: ['id', 'productId', 'productName', 'quantity', 'unitPrice', 'total']
         }
       ]
     });

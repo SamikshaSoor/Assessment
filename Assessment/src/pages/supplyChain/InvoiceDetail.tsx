@@ -216,6 +216,46 @@ export function InvoiceDetail({ invoiceId }: InvoiceDetailProps) {
               </div>
             </div>
 
+            {/* Item Details */}
+            <div className="bg-white rounded-xl border border-[#262C3633] overflow-hidden">
+              <div className="p-6 border-b border-[#262C3633]">
+                <div className="flex items-center gap-2">
+                  <Package className="w-5 h-5 text-[#0A6659]" />
+                  <h3 className="text-lg font-semibold text-[#262C36]">Item Details</h3>
+                </div>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#F7F7F7] border-b border-[#262C3633]">
+                      <th className="px-6 py-4 text-sm font-semibold text-[#718096]">Product Name</th>
+                      <th className="px-6 py-4 text-sm font-semibold text-[#718096]">Quantity</th>
+                      <th className="px-6 py-4 text-sm font-semibold text-[#718096]">Unit Price</th>
+                      <th className="px-6 py-4 text-sm font-semibold text-[#718096]">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {invoice.items && invoice.items.length > 0 ? (
+                      invoice.items.map((item) => (
+                        <tr key={item.id} className="border-b border-[#F7F7F7] hover:bg-[#F7F7F7]/50 transition-colors">
+                          <td className="px-6 py-4 text-sm text-[#262C36] font-medium">{item.productName}</td>
+                          <td className="px-6 py-4 text-sm text-[#718096]">{item.quantity}</td>
+                          <td className="px-6 py-4 text-sm text-[#718096]">₹{Number(item.unitPrice).toLocaleString('en-IN')}</td>
+                          <td className="px-6 py-4 text-sm font-semibold text-[#0A6659]">₹{Number(item.total).toLocaleString('en-IN')}</td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={4} className="px-6 py-8 text-center text-[#718096] italic">
+                          No item details available
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
             {/* Invoices usually link to PO, showing basic summary here */}
             <div className="bg-white rounded-xl border border-[#262C3633] p-6">
               <h3 className="text-lg font-semibold text-[#262C36] mb-4">Invoice Summary</h3>

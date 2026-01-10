@@ -1,6 +1,15 @@
 import { apiClient } from './config';
 
 // Types
+export interface InvoiceItem {
+  id: string;
+  productId: string;
+  productName: string;
+  quantity: number;
+  unitPrice: number;
+  total: number;
+}
+
 export interface Invoice {
   id: string;
   invoiceNumber: string;
@@ -13,6 +22,7 @@ export interface Invoice {
     address?: string;
     gst?: string;
   };
+  items?: InvoiceItem[];
   poReference?: string;
   purchaseOrder?: {
     poCode: string;
