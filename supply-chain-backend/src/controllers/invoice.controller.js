@@ -1,5 +1,5 @@
 const sequelize = require('../config/database');
-const { Invoice, InvoiceItem, Vendor, PurchaseOrder, Product } = require('../models');
+const { Invoice, InvoiceItem, Vendor, PurchaseOrder, Product, PurchaseOrderItem } = require('../models');
 const { generateInvoiceCode } = require('../utils/codeGenerator');
 const { Op } = require('sequelize');
 
@@ -187,12 +187,34 @@ const updatePaymentStatus = async (req, res) => {
       });
     }
 
+    // Update status
     await invoice.update({ paymentStatus });
+
+    // Re-fetch with associations to prevent UI data loss
+    const updatedInvoice = await Invoice.findByPk(id, {
+      include: [
+        {
+          model: Vendor,
+          as: 'vendor',
+          attributes: ['vendorName', 'email', 'phone', 'address', 'gst']
+        },
+        {
+          model: PurchaseOrder,
+          as: 'purchaseOrder',
+          attributes: ['poCode', 'totalAmount']
+        },
+        {
+          model: InvoiceItem,
+          as: 'items',
+          attributes: ['id', 'productId', 'productName', 'quantity', 'unitPrice', 'total']
+        }
+      ]
+    });
 
     res.json({
       success: true,
       message: 'Payment status updated successfully',
-      data: invoice
+      data: updatedInvoice
     });
 
   } catch (error) {
