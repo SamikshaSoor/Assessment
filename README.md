@@ -1,9 +1,4 @@
-
-  # Build KhelKud Admin Dashboard
-
-  This is a code bundle for Build KhelKud Admin Dashboard. The original project is available at https://www.figma.com/design/RW2XpeEZDbC55sbdbJACqb/Build-KhelKud-Admin-Dashboard.
-
-  ## Running the code
+## Running the code
 
   Run `npm i` to install the dependencies.
 
