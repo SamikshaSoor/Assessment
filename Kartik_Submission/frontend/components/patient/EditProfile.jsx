@@ -7,6 +7,24 @@ import { fetchPatientProfile, updatePatientProfile } from '../../store/slices/pa
 
 const PATIENT_ID = '697ed7dee139a53fec9308e1';
 
+const InputField = ({ label, value, onChangeText, icon: Icon, placeholder, keyboardType = 'default', multiline = false }) => (
+  <View className="mb-5">
+    <Text className="text-[#718096] text-xs font-bold mb-2 ml-1 uppercase tracking-wider">{label}</Text>
+    <View className="flex-row items-center bg-gray-50 border border-gray-100 rounded-2xl px-4 overflow-hidden">
+      {Icon && <Icon size={18} color="#A0AEC0" className="mr-3" />}
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        keyboardType={keyboardType}
+        multiline={multiline}
+        className={`flex-1 py-4 text-[#2D3748] font-medium ${multiline ? 'h-24 text-top' : ''}`}
+        placeholderTextColor="#CBD5E0"
+      />
+    </View>
+  </View>
+);
+
 export function EditProfile({ onNavigate }) {
   const dispatch = useDispatch();
   const { profile, loading } = useSelector((state) => state.patient);
@@ -37,9 +55,9 @@ export function EditProfile({ onNavigate }) {
         name: profile.name || '',
         email: profile.email || '',
         phone: profile.phone || '',
-        dateOfBirth: profile.age ? profile.age.toString() : '', // Mapping age to DOB field for now as schema has age
+        dateOfBirth: profile.dob || (profile.age ? profile.age.toString() : ''),
         gender: profile.gender || '',
-        bloodGroup: profile.bloodGroup || '', // Check if schema has this
+        bloodGroup: profile.bloodGroup || '',
         height: profile.height || '',
         weight: profile.weight || '',
         address: profile.address || '',
@@ -55,7 +73,11 @@ export function EditProfile({ onNavigate }) {
 
   const handleSave = async () => {
     try {
-      await dispatch(updatePatientProfile({ id: PATIENT_ID, data: formData })).unwrap();
+      const dataToSend = {
+        ...formData,
+        dob: formData.dateOfBirth // Map frontend field to backend dob
+      };
+      await dispatch(updatePatientProfile({ id: PATIENT_ID, data: dataToSend })).unwrap();
       Alert.alert('Success', 'Profile updated successfully', [
         { text: 'OK', onPress: () => onNavigate('profile') }
       ]);
@@ -63,24 +85,6 @@ export function EditProfile({ onNavigate }) {
       Alert.alert('Error', error.message || 'Failed to update profile');
     }
   };
-
-  const InputField = ({ label, value, onChangeText, icon: Icon, placeholder, keyboardType = 'default', multiline = false }) => (
-    <View className="mb-5">
-      <Text className="text-[#718096] text-xs font-bold mb-2 ml-1 uppercase tracking-wider">{label}</Text>
-      <View className="flex-row items-center bg-gray-50 border border-gray-100 rounded-2xl px-4 overflow-hidden">
-        {Icon && <Icon size={18} color="#A0AEC0" className="mr-3" />}
-        <TextInput
-          value={value}
-          onChangeText={onChangeText}
-          placeholder={placeholder}
-          keyboardType={keyboardType}
-          multiline={multiline}
-          className={`flex-1 py-4 text-[#2D3748] font-medium ${multiline ? 'h-24 text-top' : ''}`}
-          placeholderTextColor="#CBD5E0"
-        />
-      </View>
-    </View>
-  );
 
   if (loading.profile && !profile) {
     return (

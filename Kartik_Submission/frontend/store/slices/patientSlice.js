@@ -127,6 +127,60 @@ export const bookAppointment = createAsyncThunk(
     }
 );
 
+export const rescheduleAppointment = createAsyncThunk(
+    'patient/rescheduleAppointment',
+    async ({ appointmentId, data }) => {
+        try {
+            const response = await fetch(`${API_URL}/patient/reschedule/${appointmentId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data),
+            });
+
+            if (!response.ok) {
+                let errorMessage = 'Failed to reschedule appointment';
+                try {
+                    const error = await response.json();
+                    errorMessage = error.message || errorMessage;
+                } catch (e) {
+                    // Response was not JSON (probably a 404 HTML page or server down)
+                    errorMessage = `Server error (${response.status}): ${response.statusText}`;
+                }
+                throw new Error(errorMessage);
+            }
+            return response.json();
+        } catch (error) {
+            throw error;
+        }
+    }
+);
+
+export const uploadPatientDocument = createAsyncThunk(
+    'patient/uploadDocument',
+    async ({ patientId, data }) => {
+        const response = await fetch(`${API_URL}/patient/documents/${patientId}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data),
+        });
+        if (!response.ok) throw new Error('Failed to upload document');
+        return response.json();
+    }
+);
+
+export const addPatientVital = createAsyncThunk(
+    'patient/addVital',
+    async ({ patientId, data }) => {
+        const response = await fetch(`${API_URL}/patient/vitals/${patientId}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data),
+        });
+        if (!response.ok) throw new Error('Failed to add vital');
+        return response.json();
+    }
+);
+
 const initialState = {
     profile: null,
     dashboard: null,
@@ -136,6 +190,7 @@ const initialState = {
     records: [],
     payments: [],
     notifications: [],
+    selectedAppointment: null, // For rescheduling
     loading: {
         dashboard: false,
         appointments: false,
@@ -159,6 +214,9 @@ const patientSlice = createSlice({
         },
         clearError: (state) => {
             state.error = null;
+        },
+        setRescheduleAppointment: (state, action) => {
+            state.selectedAppointment = action.payload;
         }
     },
     extraReducers: (builder) => {
@@ -183,7 +241,7 @@ const patientSlice = createSlice({
             })
             .addCase(fetchPatientAppointments.fulfilled, (state, action) => {
                 state.loading.appointments = false;
-                state.appointments = action.payload;
+                state.appointments = Array.isArray(action.payload) ? action.payload : [];
             })
             .addCase(fetchPatientAppointments.rejected, (state, action) => {
                 state.loading.appointments = false;
@@ -212,7 +270,7 @@ const patientSlice = createSlice({
             })
             .addCase(fetchPatientVitals.fulfilled, (state, action) => {
                 state.loading.vitals = false;
-                state.vitals = action.payload;
+                state.vitals = Array.isArray(action.payload) ? action.payload : [];
             })
             .addCase(fetchPatientVitals.rejected, (state, action) => {
                 state.loading.vitals = false;
@@ -226,7 +284,7 @@ const patientSlice = createSlice({
             })
             .addCase(fetchPatientPrescriptions.fulfilled, (state, action) => {
                 state.loading.prescriptions = false;
-                state.prescriptions = action.payload;
+                state.prescriptions = Array.isArray(action.payload) ? action.payload : [];
             })
             .addCase(fetchPatientPrescriptions.rejected, (state, action) => {
                 state.loading.prescriptions = false;
@@ -240,7 +298,7 @@ const patientSlice = createSlice({
             })
             .addCase(fetchPatientRecords.fulfilled, (state, action) => {
                 state.loading.records = false;
-                state.records = action.payload;
+                state.records = Array.isArray(action.payload) ? action.payload : [];
             })
             .addCase(fetchPatientRecords.rejected, (state, action) => {
                 state.loading.records = false;
@@ -280,7 +338,7 @@ const patientSlice = createSlice({
             })
             .addCase(fetchPatientPayments.fulfilled, (state, action) => {
                 state.loading.payments = false;
-                state.payments = action.payload;
+                state.payments = Array.isArray(action.payload) ? action.payload : [];
             })
             .addCase(fetchPatientPayments.rejected, (state, action) => {
                 state.loading.payments = false;
@@ -294,7 +352,7 @@ const patientSlice = createSlice({
             })
             .addCase(fetchPatientNotifications.fulfilled, (state, action) => {
                 state.loading.notifications = false;
-                state.notifications = action.payload;
+                state.notifications = Array.isArray(action.payload) ? action.payload : [];
             })
             .addCase(fetchPatientNotifications.rejected, (state, action) => {
                 state.loading.notifications = false;
@@ -310,9 +368,17 @@ const patientSlice = createSlice({
             // Delete
             .addCase(deleteNotification.fulfilled, (state, action) => {
                 state.notifications = state.notifications.filter(n => n.id !== action.payload && n._id !== action.payload);
+            })
+            // Upload Document
+            .addCase(uploadPatientDocument.fulfilled, (state, action) => {
+                state.records.unshift(action.payload);
+            })
+            // Add Vital
+            .addCase(addPatientVital.fulfilled, (state, action) => {
+                state.vitals.unshift(action.payload);
             });
     },
 });
 
-export const { clearPatientData, clearError } = patientSlice.actions;
+export const { clearPatientData, clearError, setRescheduleAppointment } = patientSlice.actions;
 export default patientSlice.reducer;

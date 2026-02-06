@@ -20,13 +20,19 @@ import { HelpSupport } from './shared/HelpSupport';
 
 export function DoctorApp({ onBack }) {
   const [currentScreen, setCurrentScreen] = useState('dashboard');
+  const [selectedPatientId, setSelectedPatientId] = useState(null);
+
+  const navigateToHistory = (patientId) => {
+    setSelectedPatientId(patientId || '697ed7dee139a53fec9308e1'); // Fallback to Siyam
+    setCurrentScreen('patient-history');
+  };
 
   const renderScreen = () => {
     switch (currentScreen) {
       case 'dashboard':
-        return <DoctorDashboard onNavigate={setCurrentScreen} />;
+        return <DoctorDashboard onNavigate={setCurrentScreen} navigateToHistory={navigateToHistory} />;
       case 'patients':
-        return <PatientList onNavigate={setCurrentScreen} />;
+        return <PatientList onNavigate={setCurrentScreen} navigateToHistory={navigateToHistory} />;
       case 'profile':
         return <DoctorProfile onNavigate={setCurrentScreen} onBack={onBack} />;
       case 'payments':
@@ -34,13 +40,13 @@ export function DoctorApp({ onBack }) {
       case 'settings':
         return <Settings onNavigate={setCurrentScreen} />;
       case 'treatment':
-        return <Treatment onNavigate={setCurrentScreen} />;
-      case 'history':
-        return <PatientHistory onNavigate={setCurrentScreen} />;
+        return <Treatment onNavigate={setCurrentScreen} patientId={selectedPatientId} />;
+      case 'patient-history':
+        return <PatientHistory onNavigate={setCurrentScreen} patientId={selectedPatientId} />;
       case 'appointments':
-        return <Appointments onNavigate={setCurrentScreen} />;
+        return <Appointments onNavigate={setCurrentScreen} navigateToHistory={navigateToHistory} />;
       case 'notifications':
-        return <Notifications onNavigate={setCurrentScreen} />;
+        return <Notifications onNavigate={setCurrentScreen} userType="doctor" />;
       case 'edit-profile':
         return <EditProfile onNavigate={setCurrentScreen} />;
       case 'payment-breakdown':

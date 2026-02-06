@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { View, Text, Image, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
-import { ArrowLeft, Settings, User, HelpCircle, LogOut, ChevronRight, Heart } from 'lucide-react-native';
+import { ArrowLeft, Settings, User, HelpCircle, LogOut, ChevronRight, Heart, Activity } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchPatientProfile, fetchPatientAppointments, fetchPatientPrescriptions } from '../../store/slices/patientSlice';
@@ -19,6 +19,7 @@ export function PatientProfile({ onNavigate, onBack }) {
 
   const menuItems = [
     { icon: User, label: 'Edit Profile', color: ['#0A6659', '#085448'], screen: 'edit-profile' },
+    { icon: Activity, label: 'Medical History', color: ['#3B82F6', '#2563EB'], screen: 'medical-history' },
     { icon: Heart, label: 'My Health Records', color: ['#EF4444', '#DC2626'], screen: 'health-records' },
     { icon: HelpCircle, label: 'Help & Support', color: ['#FB923C', '#EA580C'], screen: 'help-support' },
     { icon: Settings, label: 'Settings', color: ['#0A6659', '#085448'], screen: 'settings' },

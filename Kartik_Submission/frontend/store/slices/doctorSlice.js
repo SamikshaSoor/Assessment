@@ -49,6 +49,21 @@ export const fetchDoctorProfile = createAsyncThunk(
     }
 );
 
+export const updateDoctorProfile = createAsyncThunk(
+    'doctor/updateProfile',
+    async ({ doctorId, data }) => {
+        const response = await fetch(`${API_URL}/doctor/profile/${doctorId}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data),
+        });
+        if (!response.ok) throw new Error('Failed to update profile');
+        return response.json();
+    }
+);
+
 export const fetchDoctorNotifications = createAsyncThunk(
     'doctor/fetchNotifications',
     async (doctorId) => {
@@ -77,6 +92,36 @@ export const deleteDoctorNotification = createAsyncThunk(
         });
         if (!response.ok) throw new Error('Failed to delete notification');
         return notificationId;
+    }
+);
+
+export const addPatient = createAsyncThunk(
+    'doctor/addPatient',
+    async (patientData) => {
+        const response = await fetch(`${API_URL}/patient/register`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(patientData),
+        });
+        if (!response.ok) throw new Error('Failed to add patient');
+        return response.json();
+    }
+);
+
+export const bookAppointmentByDoctor = createAsyncThunk(
+    'doctor/bookAppointment',
+    async (appointmentData) => {
+        const response = await fetch(`${API_URL}/doctor/appointments`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(appointmentData),
+        });
+        if (!response.ok) throw new Error('Failed to book appointment');
+        return response.json();
     }
 );
 
@@ -128,7 +173,7 @@ const doctorSlice = createSlice({
             })
             .addCase(fetchDoctorAppointments.fulfilled, (state, action) => {
                 state.loading.appointments = false;
-                state.appointments = action.payload;
+                state.appointments = Array.isArray(action.payload) ? action.payload : [];
             })
             .addCase(fetchDoctorAppointments.rejected, (state, action) => {
                 state.loading.appointments = false;
@@ -142,7 +187,7 @@ const doctorSlice = createSlice({
             })
             .addCase(fetchDoctorPatients.fulfilled, (state, action) => {
                 state.loading.patients = false;
-                state.patientsList = action.payload;
+                state.patientsList = Array.isArray(action.payload) ? action.payload : [];
             })
             .addCase(fetchDoctorPatients.rejected, (state, action) => {
                 state.loading.patients = false;
@@ -156,7 +201,7 @@ const doctorSlice = createSlice({
             })
             .addCase(fetchDoctorPayments.fulfilled, (state, action) => {
                 state.loading.payments = false;
-                state.payments = action.payload;
+                state.payments = Array.isArray(action.payload) ? action.payload : [];
             })
             .addCase(fetchDoctorPayments.rejected, (state, action) => {
                 state.loading.payments = false;
@@ -175,6 +220,18 @@ const doctorSlice = createSlice({
             .addCase(fetchDoctorProfile.rejected, (state, action) => {
                 state.loading.profile = false;
                 state.error = action.error.message;
+            })
+            // Update Profile
+            .addCase(updateDoctorProfile.pending, (state) => {
+                state.loading.profile = true;
+            })
+            .addCase(updateDoctorProfile.fulfilled, (state, action) => {
+                state.loading.profile = false;
+                state.profile = action.payload;
+            })
+            .addCase(updateDoctorProfile.rejected, (state, action) => {
+                state.loading.profile = false;
+                state.error = action.error.message;
             });
 
         // Notifications
@@ -184,7 +241,7 @@ const doctorSlice = createSlice({
             })
             .addCase(fetchDoctorNotifications.fulfilled, (state, action) => {
                 state.loading.notifications = false;
-                state.notifications = action.payload;
+                state.notifications = Array.isArray(action.payload) ? action.payload : [];
             })
             .addCase(fetchDoctorNotifications.rejected, (state, action) => {
                 state.loading.notifications = false;

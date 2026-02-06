@@ -1,9 +1,34 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, TextInput, Platform, Modal } from 'react-native';
-import { ArrowLeft, User, Calendar, Users, Phone, Mail, FileText, MapPin, Video, CheckCircle2, ChevronDown } from 'lucide-react-native';
+import { View, Text, TouchableOpacity, ScrollView, TextInput, Platform, Modal, Alert, ActivityIndicator, Image } from 'react-native';
+import { ArrowLeft, User, Calendar, Users, Phone, Mail, FileText, MapPin, Video, CheckCircle2, ChevronDown, Camera } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useDispatch } from 'react-redux';
+import { addPatient } from '../../store/slices/doctorSlice';
+import * as ImagePicker from 'expo-image-picker';
+
+const InputField = ({ label, placeholder, value, onChangeText, keyboardType = 'default', optional = false, icon: Icon }) => (
+  <View className="mb-6">
+    <View className="flex-row items-center mb-2.5 ml-1">
+      <Text className="text-[#2D3748] font-bold text-[15px]">{label}</Text>
+      {!optional && <Text className="text-red-500 ml-1">*</Text>}
+    </View>
+    <View className="bg-white border border-gray-100 rounded-[24px] px-5 py-4 shadow-sm flex-row items-center">
+      {Icon && <Icon size={18} color="#A0AEC0" className="mr-3" />}
+      <TextInput
+        placeholder={placeholder}
+        placeholderTextColor="#CBD5E0"
+        value={value}
+        onChangeText={onChangeText}
+        keyboardType={keyboardType}
+        className="flex-1 text-[#2D3748] font-bold"
+      />
+    </View>
+  </View>
+);
 
 export function AddNewPatient({ onNavigate }) {
+  const dispatch = useDispatch();
+  const [loading, setLoading] = useState(false);
   const [patientData, setPatientData] = useState({
     name: '',
     age: '',
@@ -11,7 +36,8 @@ export function AddNewPatient({ onNavigate }) {
     phone: '',
     email: '',
     condition: '',
-    mode: 'In-Person'
+    mode: 'In-Person',
+    image: null
   });
 
   const [showModeDropdown, setShowModeDropdown] = useState(false);
@@ -21,31 +47,40 @@ export function AddNewPatient({ onNavigate }) {
     { id: 'Video Consultation', label: 'Video Consultation', icon: Video }
   ];
 
-  const handleSubmit = () => {
-    onNavigate('new-appointment');
+  const pickImage = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission Denied', 'We need access to your gallery to upload the photo.');
+      return;
+    }
+
+    let result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+
+    if (!result.canceled) {
+      setPatientData({ ...patientData, image: result.assets[0].uri });
+    }
+  };
+
+  const handleSubmit = async () => {
+    try {
+      setLoading(true);
+      await dispatch(addPatient(patientData)).unwrap();
+      setLoading(false);
+      Alert.alert('Success', 'Patient added successfully', [
+        { text: 'OK', onPress: () => onNavigate('new-appointment') }
+      ]);
+    } catch (error) {
+      setLoading(false);
+      Alert.alert('Error', error.message || 'Failed to add patient');
+    }
   };
 
   const isFormValid = patientData.name && patientData.age && patientData.phone && patientData.condition;
-
-  const InputField = ({ label, placeholder, value, onChangeText, keyboardType = 'default', optional = false, icon: Icon }) => (
-    <View className="mb-6">
-      <View className="flex-row items-center mb-2.5 ml-1">
-        <Text className="text-[#2D3748] font-bold text-[15px]">{label}</Text>
-        {!optional && <Text className="text-red-500 ml-1">*</Text>}
-      </View>
-      <View className="bg-white border border-gray-100 rounded-[24px] px-5 py-4 shadow-sm flex-row items-center">
-        {Icon && <Icon size={18} color="#A0AEC0" className="mr-3" />}
-        <TextInput
-          placeholder={placeholder}
-          placeholderTextColor="#CBD5E0"
-          value={value}
-          onChangeText={onChangeText}
-          keyboardType={keyboardType}
-          className="flex-1 text-[#2D3748] font-bold"
-        />
-      </View>
-    </View>
-  );
 
   return (
     <View className="flex-1 bg-[#FAF8F3]">
@@ -70,6 +105,35 @@ export function AddNewPatient({ onNavigate }) {
         contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 30, paddingBottom: 150 }}
         showsVerticalScrollIndicator={false}
       >
+        {/* Profile Picture Upload */}
+        <View className="items-center mb-10">
+          <TouchableOpacity
+            onPress={pickImage}
+            activeOpacity={0.9}
+            className="relative"
+          >
+            <View className="w-32 h-32 rounded-[40px] bg-gray-50 border-4 border-white shadow-xl items-center justify-center overflow-hidden">
+              {patientData.image ? (
+                <Image source={{ uri: patientData.image }} className="w-full h-full" />
+              ) : (
+                <Image
+                  source={{ uri: patientData.gender === 'Female' ? 'https://i.pinimg.com/736x/c4/ee/1e/c4ee1e8a63ad02db5faf5827d4fcc083.jpg' : 'https://i.pinimg.com/1200x/fb/a6/4b/fba64b5c2a843b3f68d5cf04e4e9913b.jpg' }}
+                  className="w-full h-full opacity-50"
+                />
+              )}
+            </View>
+            <View className="absolute -bottom-2 -right-2 w-11 h-11 rounded-2xl border-4 border-white shadow-lg overflow-hidden">
+              <LinearGradient
+                colors={['#0A6659', '#0D8B7A', '#00D9FF']}
+                className="w-full h-full items-center justify-center"
+              >
+                <Camera size={20} color="white" />
+              </LinearGradient>
+            </View>
+          </TouchableOpacity>
+          <Text className="text-[#0A6659] text-[10px] mt-4 font-black uppercase tracking-[2px]">Upload Patient Photo</Text>
+        </View>
+
         {/* Basic Info Group */}
         <View className="mb-2">
           <InputField
@@ -200,8 +264,14 @@ export function AddNewPatient({ onNavigate }) {
               className="py-5 items-center justify-center"
             >
               <View className="flex-row items-center">
-                <CheckCircle2 size={20} color="white" />
-                <Text className="text-white font-bold text-lg ml-2.5">Add Patient</Text>
+                {loading ? (
+                  <ActivityIndicator color="white" />
+                ) : (
+                  <>
+                    <CheckCircle2 size={20} color="white" />
+                    <Text className="text-white font-bold text-lg ml-2.5">Add Patient</Text>
+                  </>
+                )}
               </View>
             </LinearGradient>
           </TouchableOpacity>

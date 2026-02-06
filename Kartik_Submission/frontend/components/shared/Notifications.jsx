@@ -3,14 +3,13 @@ import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'rea
 import { ArrowLeft, Bell, Calendar, MessageCircle, Users, Trash2 } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchPatientNotifications } from '../../store/slices/patientSlice';
-import { fetchDoctorNotifications } from '../../store/slices/doctorSlice';
+import { fetchPatientNotifications, markNotificationRead, deleteNotification } from '../../store/slices/patientSlice';
+import { fetchDoctorNotifications, markDoctorNotificationRead, deleteDoctorNotification } from '../../store/slices/doctorSlice';
 
 const PATIENT_ID = '697ed7dee139a53fec9308e1';
 const DOCTOR_ID = '697ed7dee139a53fec9308df';
 
-export function Notifications({ onNavigate, route }) {
-  const userType = route?.params?.userType || 'patient';
+export function Notifications({ onNavigate, userType = 'patient' }) {
   const dispatch = useDispatch();
 
   const { notifications, loading } = useSelector((state) =>
@@ -27,7 +26,24 @@ export function Notifications({ onNavigate, route }) {
     }
   }, [dispatch, userType]);
 
+  const handleMarkRead = (id) => {
+    if (userType === 'doctor') {
+      dispatch(markDoctorNotificationRead(id));
+    } else {
+      dispatch(markNotificationRead(id));
+    }
+  };
+
+  const handleDelete = (id) => {
+    if (userType === 'doctor') {
+      dispatch(deleteDoctorNotification(id));
+    } else {
+      dispatch(deleteNotification(id));
+    }
+  };
+
   const unreadCount = notifications.filter(n => n.unread).length;
+  // ... (omitting middle parts for clarity in replacementContent, but will include full needed logic)
 
   if (listLoading) {
     return (
@@ -133,12 +149,14 @@ export function Notifications({ onNavigate, route }) {
                   <View className="flex-row pt-4 border-t border-gray-50 space-x-3 gap-3">
                     {notif.unread && (
                       <TouchableOpacity
+                        onPress={() => handleMarkRead(notif._id || notif.id)}
                         className="flex-1 bg-gray-50 py-3 rounded-2xl items-center"
                       >
                         <Text className="text-[#2D3748] text-xs font-bold">Mark as read</Text>
                       </TouchableOpacity>
                     )}
                     <TouchableOpacity
+                      onPress={() => handleDelete(notif._id || notif.id)}
                       className="flex-1 bg-red-50 py-3 rounded-2xl items-center flex-row justify-center"
                     >
                       <Trash2 size={14} color="#DC2626" />

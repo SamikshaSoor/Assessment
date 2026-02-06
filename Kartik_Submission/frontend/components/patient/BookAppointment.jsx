@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, Image, TouchableOpacity, ScrollView, TextInput, ActivityIndicator, Alert } from 'react-native';
 import { ArrowLeft, Search, Calendar, Clock, MapPin, Star, Video, User } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -11,10 +11,27 @@ const DOCTOR_ID = '697ed7dee139a53fec9308df';
 export function BookAppointment({ onNavigate }) {
   const [consultationType, setConsultationType] = useState('in-person');
   const [selectedTime, setSelectedTime] = useState('');
+  const [doctorInfo, setDoctorInfo] = useState(null);
   const [isDoctorAvailable, setIsDoctorAvailable] = useState(true);
 
   const dispatch = useDispatch();
   const { loading } = useSelector((state) => state.patient);
+
+  useEffect(() => {
+    const fetchDoctor = async () => {
+      try {
+        const response = await fetch(`${process.env.EXPO_PUBLIC_BASE_URL}/doctor/profile/${DOCTOR_ID}`);
+        if (response.ok) {
+          const data = await response.json();
+          setDoctorInfo(data);
+          setIsDoctorAvailable(doctorInfo?.isAvailable ?? true);
+        }
+      } catch (error) {
+        console.error('Failed to fetch doctor info:', error);
+      }
+    };
+    fetchDoctor();
+  }, []);
 
   const timeSlots = [
     '09:00 AM', '09:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM',
@@ -31,7 +48,7 @@ export function BookAppointment({ onNavigate }) {
       await dispatch(bookAppointment({
         patientId: PATIENT_ID,
         doctorId: DOCTOR_ID,
-        date: 'Dec 15, 2026', // Hardcoded for demo
+        date: 'Feb 15, 2026', // Updated to a more recent date
         time: selectedTime,
         type: consultationType === 'in-person' ? 'Regular Checkup' : 'Online Consultation',
         mode: consultationType
@@ -41,6 +58,7 @@ export function BookAppointment({ onNavigate }) {
         { text: 'OK', onPress: () => onNavigate('dashboard') }
       ]);
     } catch (err) {
+      // ... existing error catch remains same
       Alert.alert('Error', err.message || 'Failed to book appointment');
     }
   };
@@ -126,23 +144,23 @@ export function BookAppointment({ onNavigate }) {
         <View className="bg-white rounded-24 p-5 shadow-lg border-2 border-[#0A665910] mb-6 overflow-hidden">
           <View className="flex-row items-center">
             <Image
-              source={{ uri: 'https://images.unsplash.com/photo-1755189118414-14c8dacdb082?w=200&h=200&fit=crop' }}
+              source={{ uri: doctorInfo?.image || 'https://images.unsplash.com/photo-1755189118414-14c8dacdb082?w=200&h=200&fit=crop' }}
               className="w-16 h-16 rounded-2xl"
             />
             <View className="flex-1 ml-4">
-              <Text className="text-[#2D3748] font-bold text-base">Dr. Amit Verma</Text>
-              <Text className="text-[#718096] text-xs">General Medicine</Text>
+              <Text className="text-[#2D3748] font-bold text-base">{doctorInfo?.name || 'Dr. Amit Verma'}</Text>
+              <Text className="text-[#718096] text-xs">{doctorInfo?.specialization || 'General Medicine'}</Text>
               <View className="flex-row items-center mt-1">
                 <Star size={12} color="#EAB308" fill="#EAB308" />
-                <Text className="text-[#718096] text-xs ml-1">4.9 (250+)</Text>
+                <Text className="text-[#718096] text-xs ml-1">{doctorInfo?.rating || '4.9'} ({doctorInfo?.reviews || '250'}+)</Text>
                 <Text className="text-[#CBD5E0] mx-2">•</Text>
-                <Text className="text-[#718096] text-xs">15 yrs</Text>
+                <Text className="text-[#718096] text-xs">{doctorInfo?.experience || '15 yrs'}</Text>
               </View>
             </View>
             <View className="items-end">
               <Text className="text-[#0A6659] font-bold text-base">₹800</Text>
-              <View className="bg-green-50 px-2 py-0.5 rounded-lg mt-1">
-                <Text className="text-green-600 text-[10px] font-bold italic">Available</Text>
+              <View className={`${doctorInfo?.isAvailable !== false ? 'bg-green-50' : 'bg-red-50'} px-2 py-0.5 rounded-lg mt-1`}>
+                <Text className={`${doctorInfo?.isAvailable !== false ? 'text-green-600' : 'text-red-600'} text-[10px] font-bold italic`}>{doctorInfo?.isAvailable !== false ? 'Available' : 'Busy'}</Text>
               </View>
             </View>
           </View>

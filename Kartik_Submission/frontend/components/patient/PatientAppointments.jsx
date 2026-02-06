@@ -3,7 +3,7 @@ import { View, Text, Image, TouchableOpacity, ScrollView, Modal, ActivityIndicat
 import { ArrowLeft, Plus, Calendar, Clock, Star, Video, MapPin } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchPatientAppointments } from '../../store/slices/patientSlice';
+import { fetchPatientAppointments, setRescheduleAppointment } from '../../store/slices/patientSlice';
 
 const PATIENT_ID = '697ed7dee139a53fec9308e1';
 
@@ -151,7 +151,10 @@ export function PatientAppointments({ onNavigate }) {
               {activeTab === 'Upcoming' ? (
                 <>
                   <TouchableOpacity
-                    onPress={() => onNavigate('reschedule-appointment')}
+                    onPress={() => {
+                      dispatch(setRescheduleAppointment(app));
+                      onNavigate('reschedule-appointment');
+                    }}
                     className="w-full bg-gray-50 border border-gray-200 py-3.5 rounded-24 items-center shadow-sm overflow-hidden"
                   >
                     <Text className="text-[#1A1A1A] font-bold text-sm">Reschedule</Text>

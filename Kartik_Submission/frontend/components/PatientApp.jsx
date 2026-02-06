@@ -14,6 +14,7 @@ import { EditProfile } from './patient/EditProfile';
 import { MyHealthRecords } from './patient/MyHealthRecords';
 import { RescheduleAppointment } from './patient/RescheduleAppointment';
 import { PrescriptionView } from './patient/PrescriptionView';
+import { MedicalHistory } from './patient/MedicalHistory';
 import { HelpSupport } from './shared/HelpSupport';
 import { Settings } from './patient/Settings';
 
@@ -42,6 +43,8 @@ export function PatientApp({ onBack }) {
         return <EditProfile onNavigate={setCurrentScreen} />;
       case 'health-records':
         return <MyHealthRecords onNavigate={setCurrentScreen} />;
+      case 'medical-history':
+        return <MedicalHistory onNavigate={setCurrentScreen} />;
       case 'reschedule-appointment':
         return <RescheduleAppointment onNavigate={setCurrentScreen} />;
       case 'prescription-view':

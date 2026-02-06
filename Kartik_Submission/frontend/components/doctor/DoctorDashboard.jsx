@@ -8,7 +8,7 @@ import { fetchDoctorDashboard } from '../../store/slices/doctorSlice';
 // Hardcoded ID for Dr. Rajesh Mehta
 const DOCTOR_ID = '697ed7dee139a53fec9308df';
 
-export function DoctorDashboard({ onNavigate }) {
+export function DoctorDashboard({ onNavigate, navigateToHistory }) {
   const [isAvailable, setIsAvailable] = useState(true);
   const dispatch = useDispatch();
   const { dashboard, loading, error } = useSelector((state) => state.doctor);
@@ -146,11 +146,11 @@ export function DoctorDashboard({ onNavigate }) {
               <>
                 <View className="flex-row items-start justify-between mb-4">
                   <TouchableOpacity
-                    onPress={() => onNavigate('history')}
+                    onPress={() => navigateToHistory(upcomingAppointment.patientId)}
                     className="flex-row items-center flex-1"
                   >
                     <Image
-                      source={{ uri: upcomingAppointment.patientImage || 'https://via.placeholder.com/100' }}
+                      source={{ uri: upcomingAppointment.patientImage || (upcomingAppointment.patientGender === 'Female' ? 'https://i.pinimg.com/736x/c4/ee/1e/c4ee1e8a63ad02db5faf5827d4fcc083.jpg' : 'https://i.pinimg.com/1200x/fb/a6/4b/fba64b5c2a843b3f68d5cf04e4e9913b.jpg') }}
                       className="w-16 h-16 rounded-2xl border-2 border-white/30"
                     />
                     <View className="ml-4">
@@ -193,12 +193,12 @@ export function DoctorDashboard({ onNavigate }) {
             {checkedInPatients.map((patient) => (
               <TouchableOpacity
                 key={patient.id}
-                onPress={() => onNavigate('history')}
+                onPress={() => navigateToHistory(patient.id)}
                 className="bg-white rounded-24 p-5 shadow-sm flex-row items-center mb-3 overflow-hidden"
               >
                 <View className="relative">
                   <Image
-                    source={{ uri: patient.image || 'https://via.placeholder.com/100' }}
+                    source={{ uri: patient.image || (patient.gender === 'Female' ? 'https://i.pinimg.com/736x/c4/ee/1e/c4ee1e8a63ad02db5faf5827d4fcc083.jpg' : 'https://i.pinimg.com/1200x/fb/a6/4b/fba64b5c2a843b3f68d5cf04e4e9913b.jpg') }}
                     className="w-16 h-16 rounded-2xl"
                   />
                   <View className="absolute -bottom-1 -right-1 w-5 h-5 bg-green-400 rounded-full border-2 border-white" />
@@ -266,7 +266,7 @@ export function DoctorDashboard({ onNavigate }) {
             </TouchableOpacity>
           </View>
         </View>
-      </ScrollView>
-    </View>
+      </ScrollView >
+    </View >
   );
 }

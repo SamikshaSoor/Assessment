@@ -3,7 +3,7 @@ import { View, Text, Image, TouchableOpacity, ScrollView, ActivityIndicator } fr
 import { Bell, Calendar, FileText, Activity, IndianRupee, Star, Sparkles, Plus } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchPatientDashboard } from '../../store/slices/patientSlice';
+import { fetchPatientDashboard, setRescheduleAppointment } from '../../store/slices/patientSlice';
 
 // Hardcoded ID for Siyam Patel
 const PATIENT_ID = '697ed7dee139a53fec9308e1';
@@ -18,8 +18,9 @@ export function PatientDashboard({ onNavigate }) {
 
   const quickActions = [
     { icon: Calendar, label: 'Appointments', colors: ['#0A6659', '#0D8B7A', '#00D9FF'], screen: 'appointments' },
-    { icon: FileText, label: 'Records', colors: ['#3B82F6', '#8B5CF6', '#EC4899'], screen: 'prescriptions' },
+    { icon: FileText, label: 'Records', colors: ['#3B82F6', '#8B5CF6', '#EC4899'], screen: 'health-records' },
     { icon: Activity, label: 'Health Vitals', colors: ['#F97316', '#EF4444', '#EC4899'], screen: 'vitals' },
+    { icon: Sparkles, label: 'Medical History', colors: ['#0A6659', '#085448', '#00D9FF'], screen: 'medical-history' },
     { icon: IndianRupee, label: 'Payments', colors: ['#14B8A6', '#06B6D4', '#00D9FF'], screen: 'payments' },
   ];
 
@@ -135,7 +136,10 @@ export function PatientDashboard({ onNavigate }) {
 
                 <View className="space-y-3 gap-3">
                   <TouchableOpacity
-                    onPress={() => onNavigate('reschedule-appointment')}
+                    onPress={() => {
+                      dispatch(setRescheduleAppointment(upcoming));
+                      onNavigate('reschedule-appointment');
+                    }}
                     className="w-full bg-gray-50 border border-gray-200 py-4 rounded-24 items-center shadow-sm overflow-hidden"
                   >
                     <Text className="text-[#1A1A1A] font-bold">Reschedule</Text>

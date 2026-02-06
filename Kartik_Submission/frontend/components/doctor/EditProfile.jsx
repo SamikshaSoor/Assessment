@@ -1,58 +1,108 @@
-import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, TextInput, Image, KeyboardAvoidingView, Platform } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, TouchableOpacity, ScrollView, TextInput, Image, KeyboardAvoidingView, Platform, ActivityIndicator, Alert } from 'react-native';
 import { ArrowLeft, Camera, Save, User, Mail, Phone, Award, BookOpen, Clock, CreditCard, Clipboard, Languages, Building2, MapPin, CalendarDays } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useDispatch, useSelector } from 'react-redux';
+import { updateDoctorProfile, fetchDoctorProfile } from '../../store/slices/doctorSlice';
+
+const DOCTOR_ID = '697ed7dee139a53fec9308df';
+
+const InputField = ({ label, value, onChangeText, placeholder, icon: Icon, keyboardType = 'default', multiline = false }) => (
+  <View className="mb-5">
+    <Text className="text-[#718096] text-[13px] font-bold mb-2.5 ml-1">{label}</Text>
+    <View className="bg-white border border-gray-100 rounded-[22px] px-5 py-3.5 shadow-sm flex-row items-center">
+      {Icon && <Icon size={18} color="#A0AEC0" className="mr-3" />}
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor="#CBD5E0"
+        keyboardType={keyboardType}
+        multiline={multiline}
+        className="flex-1 text-[#2D3748] font-bold text-[15px]"
+      />
+    </View>
+  </View>
+);
+
+const SectionHeader = ({ title, icon: Icon }) => (
+  <View className="flex-row items-center mb-6 mt-4">
+    <View className="w-10 h-10 bg-[#0A6659]/10 rounded-xl items-center justify-center mr-3">
+      <Icon size={20} color="#0A6659" />
+    </View>
+    <Text className="text-[#2D3748] font-black text-lg tracking-tight uppercase">{title}</Text>
+  </View>
+);
 
 export function EditProfile({ onNavigate }) {
+  const dispatch = useDispatch();
+  const { profile, loading } = useSelector((state) => state.doctor);
+  const [submitting, setSubmitting] = useState(false);
+
   const [formData, setFormData] = useState({
-    name: 'Dr. Rajesh Mehta',
-    email: 'rajesh.mehta@clinic.com',
-    phone: '+91 98765 43210',
-    specialization: 'General Medicine',
-    qualification: 'MBBS, MD',
-    experience: '15',
+    name: '',
+    email: '',
+    phone: '',
+    specialization: '',
+    qualification: '', // Fallback or mock
+    experience: '',
     consultationFee: '800',
     registrationNumber: 'MED-2008-12345',
-    languages: 'English, Hindi, Gujarati',
-    clinicName: 'Mehta Health Clinic',
-    clinicAddress: '456 Medical Street, Mumbai',
-    availability: 'Mon-Sat, 9 AM - 6 PM'
+    languages: 'English, Hindi',
+    hospital: '',
+    address: '',
+    bio: ''
   });
+
+  useEffect(() => {
+    if (!profile) {
+      dispatch(fetchDoctorProfile(DOCTOR_ID));
+    }
+  }, [profile, dispatch]);
+
+  useEffect(() => {
+    if (profile) {
+      setFormData({
+        name: profile.name || '',
+        email: profile.email || '',
+        phone: profile.phone || '',
+        specialization: profile.specialization || '',
+        qualification: profile.qualification || 'MBBS, MD',
+        experience: profile.experience || '',
+        consultationFee: profile.consultationFee || '800',
+        registrationNumber: profile.registrationNumber || 'MED-2008-12345',
+        languages: profile.languages || 'English, Hindi',
+        hospital: profile.hospital || '',
+        address: profile.address || '',
+        bio: profile.bio || ''
+      });
+    }
+  }, [profile]);
 
   const handleChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleSave = () => {
-    onNavigate('profile');
+  const handleSave = async () => {
+    try {
+      setSubmitting(true);
+      await dispatch(updateDoctorProfile({ doctorId: DOCTOR_ID, data: formData })).unwrap();
+      Alert.alert('Success', 'Profile updated successfully!');
+      onNavigate('profile');
+    } catch (error) {
+      Alert.alert('Error', error.message || 'Failed to update profile');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const InputField = ({ label, value, onChangeText, placeholder, icon: Icon, keyboardType = 'default', multiline = false }) => (
-    <View className="mb-5">
-      <Text className="text-[#718096] text-[13px] font-bold mb-2.5 ml-1">{label}</Text>
-      <View className="bg-white border border-gray-100 rounded-[22px] px-5 py-3.5 shadow-sm flex-row items-center">
-        {Icon && <Icon size={18} color="#A0AEC0" className="mr-3" />}
-        <TextInput
-          value={value}
-          onChangeText={onChangeText}
-          placeholder={placeholder}
-          placeholderTextColor="#CBD5E0"
-          keyboardType={keyboardType}
-          multiline={multiline}
-          className="flex-1 text-[#2D3748] font-bold text-[15px]"
-        />
+  if (loading.profile && !profile) {
+    return (
+      <View className="flex-1 bg-[#FAF8F3] items-center justify-center">
+        <ActivityIndicator size="large" color="#0A6659" />
       </View>
-    </View>
-  );
-
-  const SectionHeader = ({ title, icon: Icon }) => (
-    <View className="flex-row items-center mb-6 mt-4">
-      <View className="w-10 h-10 bg-[#0A6659]/10 rounded-xl items-center justify-center mr-3">
-        <Icon size={20} color="#0A6659" />
-      </View>
-      <Text className="text-[#2D3748] font-black text-lg tracking-tight uppercase">{title}</Text>
-    </View>
-  );
+    );
+  }
 
   return (
     <KeyboardAvoidingView
@@ -84,7 +134,7 @@ export function EditProfile({ onNavigate }) {
         <View className="items-center mb-10">
           <View className="relative">
             <Image
-              source={{ uri: "https://images.unsplash.com/photo-1755189118414-14c8dacdb082?w=300&h=300&fit=crop" }}
+              source={{ uri: profile?.image || "https://images.unsplash.com/photo-1755189118414-14c8dacdb082?w=300&h=300&fit=crop" }}
               className="w-32 h-32 rounded-[40px] border-4 border-white shadow-xl overflow-hidden"
             />
             <TouchableOpacity
@@ -190,31 +240,33 @@ export function EditProfile({ onNavigate }) {
         <View className="bg-white rounded-[32px] p-6 shadow-sm border border-gray-50 mb-10">
           <InputField
             label="Clinic Name"
-            value={formData.clinicName}
-            onChangeText={(v) => handleChange('clinicName', v)}
+            value={formData.hospital}
+            onChangeText={(v) => handleChange('hospital', v)}
             placeholder="Mehta Health Clinic"
             icon={Building2}
           />
           <InputField
             label="Clinic Address"
-            value={formData.clinicAddress}
-            onChangeText={(v) => handleChange('clinicAddress', v)}
+            value={formData.address}
+            onChangeText={(v) => handleChange('address', v)}
             placeholder="456 Medical Street, Mumbai"
             icon={MapPin}
             multiline={true}
           />
           <InputField
-            label="Availability"
-            value={formData.availability}
-            onChangeText={(v) => handleChange('availability', v)}
-            placeholder="Mon-Sat, 9 AM - 6 PM"
-            icon={CalendarDays}
+            label="Bio / Description"
+            value={formData.bio}
+            onChangeText={(v) => handleChange('bio', v)}
+            placeholder="Tell us about yourself..."
+            icon={Clipboard}
+            multiline={true}
           />
         </View>
 
         {/* Save Changes Button */}
         <TouchableOpacity
           onPress={handleSave}
+          disabled={submitting}
           activeOpacity={0.9}
           className="shadow-2xl shadow-[#0A6659]/40 mb-10"
         >
@@ -224,8 +276,14 @@ export function EditProfile({ onNavigate }) {
             end={{ x: 1, y: 0 }}
             className="py-5 rounded-[28px] flex-row items-center justify-center overflow-hidden"
           >
-            <Save size={22} color="white" />
-            <Text className="text-white font-extrabold text-lg ml-3 tracking-tight">Save Changes</Text>
+            {submitting ? (
+              <ActivityIndicator color="white" />
+            ) : (
+              <>
+                <Save size={22} color="white" />
+                <Text className="text-white font-extrabold text-lg ml-3 tracking-tight">Save Changes</Text>
+              </>
+            )}
           </LinearGradient>
         </TouchableOpacity>
       </ScrollView>

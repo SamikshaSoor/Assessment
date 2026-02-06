@@ -7,7 +7,7 @@ import { fetchDoctorAppointments } from '../../store/slices/doctorSlice';
 
 const DOCTOR_ID = '697ed7dee139a53fec9308df';
 
-export function Appointments({ onNavigate }) {
+export function Appointments({ onNavigate, navigateToHistory }) {
   const [activeTab, setActiveTab] = useState(0);
   const tabs = ['Today', 'Upcoming', 'Online', 'Past'];
 
@@ -19,14 +19,36 @@ export function Appointments({ onNavigate }) {
   }, [dispatch]);
 
   // Filter Logic
-  const today = allAppointments.filter(app => app.status?.toLowerCase() === 'today' || (new Date(app.date).toDateString() === new Date().toDateString()));
-  const online = allAppointments.filter(app => app.mode === 'online' || app.mode === 'video');
-  const past = allAppointments.filter(app => ['completed', 'cancelled', 'past'].includes(app.status?.toLowerCase()));
+  const todayStr = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
 
-  // Upcoming is anything scheduled in the future that isn't today
+  const parseDate = (dateStr) => {
+    const d = new Date(dateStr);
+    d.setHours(0, 0, 0, 0);
+    return d;
+  };
+
+  const today = allAppointments.filter(app =>
+    app.status?.toLowerCase() === 'today' ||
+    app.date === todayStr ||
+    parseDate(app.date).getTime() === now.getTime()
+  );
+
   const upcoming = allAppointments.filter(app =>
-    (['upcoming', 'scheduled', 'confirmed'].includes(app.status?.toLowerCase())) &&
-    app.status?.toLowerCase() !== 'today'
+    (app.status?.toLowerCase() === 'upcoming' || app.status?.toLowerCase() === 'scheduled') &&
+    app.date !== todayStr &&
+    parseDate(app.date).getTime() > now.getTime()
+  );
+
+  const online = allAppointments.filter(app =>
+    (app.mode?.toLowerCase() === 'online' || app.mode?.toLowerCase() === 'video') &&
+    ['upcoming', 'today', 'scheduled'].includes(app.status?.toLowerCase())
+  );
+
+  const past = allAppointments.filter(app =>
+    ['completed', 'cancelled', 'past'].includes(app.status?.toLowerCase()) ||
+    parseDate(app.date).getTime() < now.getTime()
   );
 
   const appointmentData = {
@@ -123,7 +145,7 @@ export function Appointments({ onNavigate }) {
             <View key={app.id} className="bg-white rounded-32 p-6 shadow-sm mb-5 border border-gray-50 overflow-hidden">
               <View className="flex-row items-start justify-between mb-5">
                 <TouchableOpacity
-                  onPress={() => onNavigate('history')}
+                  onPress={() => navigateToHistory && navigateToHistory(app.patientId)}
                   className="flex-row items-center flex-1"
                 >
                   <View className="relative">

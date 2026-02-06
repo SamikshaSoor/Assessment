@@ -7,7 +7,7 @@ import { fetchDoctorPatients } from '../../store/slices/doctorSlice';
 
 const DOCTOR_ID = '697ed7dee139a53fec9308df';
 
-export function PatientList({ onNavigate }) {
+export function PatientList({ onNavigate, navigateToHistory }) {
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedPatients, setSelectedPatients] = useState([]);
   const [activeFilter, setActiveFilter] = useState(0);
@@ -56,7 +56,7 @@ export function PatientList({ onNavigate }) {
     if (selectionMode) {
       toggleSelection(patientId);
     } else {
-      onNavigate('history');
+      navigateToHistory(patientId);
     }
   };
 
@@ -189,7 +189,6 @@ export function PatientList({ onNavigate }) {
                 <View className="flex-1 ml-4">
                   <View className="flex-row items-center justify-between mb-1">
                     <Text className="text-[#2D3748] font-bold text-base">{patient.name}</Text>
-                    <Text className="text-[#A0AEC0] text-[10px] font-black uppercase tracking-wider">{patient.id}</Text>
                   </View>
                   <Text className="text-[#718096] text-[13px] font-medium">
                     {patient.age} years • {patient.condition}
