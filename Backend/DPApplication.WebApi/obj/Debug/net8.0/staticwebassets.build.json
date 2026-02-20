@@ -1,0 +1,12 @@
+{
+  "Version": 1,
+  "Hash": "ErX1LQbxn7dG1xakC8QZu7cZkBR5nJBFJKHNfBQGMa4=",
+  "Source": "DPApplication.WebApi",
+  "BasePath": "_content/DPApplication.WebApi",
+  "Mode": "Default",
+  "ManifestType": "Build",
+  "ReferencedProjectsConfiguration": [],
+  "DiscoveryPatterns": [],
+  "Assets": [],
+  "Endpoints": []
+}
